@@ -1,0 +1,4333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>나의 일정 - 안드로이드 파스텔 투두 리스트</title>
+
+  <!-- 안드로이드(Android Chrome / Samsung Internet) 홈 화면 앱 설치 및 상태바 메타 태그 -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="나의 일정">
+  <meta name="theme-color" content="#f0f9ff">
+  <link id="android-touch-icon" rel="icon" sizes="192x192" type="image/png">
+  <link id="app-favicon" rel="icon" type="image/png">
+  <link id="app-manifest" rel="manifest">
+
+  <script>
+    // 안드로이드 홈 화면 앱 아이콘(192x192 & 512x512 PNG) 및 Android 앱 바로가기(Shortcuts) 포함 Web App Manifest 동적 생성
+    (function generateAndroidAppIconAndManifest() {
+      try {
+        function createIconDataUrl(size) {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return '';
+
+          const scale = size / 180;
+          ctx.scale(scale, scale);
+
+          const bgGrad = ctx.createLinearGradient(0, 0, 180, 180);
+          bgGrad.addColorStop(0, '#f0f9ff');
+          bgGrad.addColorStop(0.5, '#e0f2fe');
+          bgGrad.addColorStop(1, '#f8fafc');
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, 180, 180);
+
+          const cardX = 30;
+          const cardY = 28;
+          const cardW = 120;
+          const cardH = 124;
+          const r = 26;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          ctx.beginPath();
+          ctx.moveTo(cardX + r, cardY);
+          ctx.arcTo(cardX + cardW, cardY, cardX + cardW, cardY + cardH, r);
+          ctx.arcTo(cardX + cardW, cardY + cardH, cardX, cardY + cardH, r);
+          ctx.arcTo(cardX, cardY + cardH, cardX, cardY, r);
+          ctx.arcTo(cardX, cardY, cardX + cardW, cardY, r);
+          ctx.closePath();
+          ctx.fill();
+
+          const rows = [
+            { y: 50, dot: '#38bdf8', bar: '#bae6fd', barW: 58 },
+            { y: 76, dot: '#7dd3fc', bar: '#e0f2fe', barW: 48 },
+            { y: 102, dot: '#94a3b8', bar: '#e2e8f0', barW: 54 },
+            { y: 128, dot: '#0ea5e9', bar: '#bae6fd', barW: 50 },
+          ];
+
+          rows.forEach((row) => {
+            ctx.fillStyle = row.dot;
+            ctx.beginPath();
+            ctx.arc(56, row.y, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(52.5, row.y);
+            ctx.lineTo(55, row.y + 2.5);
+            ctx.lineTo(59.8, row.y - 2.5);
+            ctx.stroke();
+
+            ctx.fillStyle = row.bar;
+            ctx.beginPath();
+            ctx.roundRect(72, row.y - 4.5, row.barW, 9, 4.5);
+            ctx.fill();
+          });
+
+          return canvas.toDataURL('image/png');
+        }
+
+        const icon192 = createIconDataUrl(192);
+        const icon512 = createIconDataUrl(512);
+        if (!icon192) return;
+
+        const androidIconLink = document.getElementById('android-touch-icon');
+        const faviconLink = document.getElementById('app-favicon');
+        if (androidIconLink) androidIconLink.href = icon192;
+        if (faviconLink) faviconLink.href = icon192;
+
+        const basePageUrl = window.location.href.split('?')[0].split('#')[0];
+        const manifestObj = {
+          name: '나의 일정 - 파스텔 투두 & 달력',
+          short_name: '나의 일정',
+          start_url: '.',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#f0f9ff',
+          theme_color: '#f0f9ff',
+          icons: [
+            {
+              src: icon192,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any maskable',
+            },
+            {
+              src: icon512 || icon192,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable',
+            },
+          ],
+          shortcuts: [
+            {
+              name: '오늘 위젯 뷰 열기',
+              short_name: '위젯 뷰',
+              description: '오늘 일정 컴팩트 위젯 화면으로 바로 열기',
+              url: `${basePageUrl}?mode=widget`,
+              icons: [{ src: icon192, sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: '오늘 할 일 빠르게 추가',
+              short_name: '+ 빠른 추가',
+              description: '오늘 할 일을 즉시 입력하기',
+              url: `${basePageUrl}?mode=widget&widget=add`,
+              icons: [{ src: icon192, sizes: '192x192', type: 'image/png' }],
+            },
+          ],
+        };
+        const manifestLink = document.getElementById('app-manifest');
+        if (manifestLink) {
+          manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+        }
+      } catch (_) {
+        // 아이콘/매니페스트 생성 실패 시 기본 동작 유지
+      }
+    })();
+  </script>
+
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 안드로이드(Android) 네이티브 앱 터치감 및 제스처 최적화 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      overscroll-behavior-y: contain;
+      -webkit-text-size-adjust: 100%;
+    }
+    /* 달력 길게 누르기 시 안드로이드 기본 텍스트 선택 팝업 방지 */
+    button, [role="grid"] button {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] bg-gradient-to-br from-sky-50 via-slate-50 to-sky-100/70 font-sans text-slate-700 antialiased selection:bg-sky-200 selection:text-sky-900 flex flex-col items-center justify-start sm:justify-center px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+
+  <!-- 메인 앱 컨테이너 -->
+  <main class="w-full max-w-xl bg-white/90 backdrop-blur-md border border-sky-100/80 rounded-3xl shadow-[0_20px_50px_rgba(125,211,252,0.16)] p-4 sm:p-8 transition-all">
+    
+    <!-- 상단 헤더 및 뷰 전환 탭 영역 -->
+    <header class="mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl sm:text-3xl font-bold text-slate-800 tracking-tight flex items-center gap-1.5">
+            <span>나의 일정 관리</span>
+            <span class="inline-block text-lg sm:text-2xl" aria-hidden="true">🩵</span>
+          </h1>
+          <button
+            type="button"
+            id="open-widget-guide-btn"
+            title="안드로이드 홈 화면 위젯 설정"
+            aria-label="안드로이드 홈 화면 위젯 설정"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-100/80 hover:bg-sky-200/80 text-sky-700 border border-sky-200/70 transition-all cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+            </svg>
+            <span>위젯</span>
+          </button>
+        </div>
+
+        <!-- 할 일 목록 / 월별 달력 전환 탭 -->
+        <nav class="inline-flex items-center bg-sky-100/60 p-1 rounded-2xl border border-sky-200/50" role="tablist" aria-label="화면 보기 전환">
+          <button
+            type="button"
+            id="tab-list-btn"
+            role="tab"
+            aria-selected="true"
+            class="view-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-sky-700 shadow-xs transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+            </svg>
+            <span>할 일 목록</span>
+          </button>
+          <button
+            type="button"
+            id="tab-calendar-btn"
+            role="tab"
+            aria-selected="false"
+            class="view-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-500 hover:text-sky-700 transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+            </svg>
+            <span>월별 달력</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- [뷰 1] 일자별 할 일 목록 영역 -->
+    <section id="list-view" aria-label="일자별 할 일 목록">
+      <!-- 선택된 날짜 네비게이션 및 진행률 -->
+      <div class="mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              id="prev-day-btn"
+              title="이전 날짜"
+              aria-label="이전 날짜"
+              class="p-1.5 rounded-xl bg-slate-100/80 hover:bg-sky-100/70 text-slate-500 hover:text-sky-700 transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+              </svg>
+            </button>
+            <span id="current-date" class="text-xs sm:text-sm font-semibold text-sky-600 px-1 tracking-wide"></span>
+            <!-- 월별 달력에서 지정된 해당 일자의 항목(예: 세미나)만 단독 표시 -->
+            <span
+              id="list-dayoff-badge"
+              class="hidden inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border"
+            ></span>
+            <button
+              type="button"
+              id="next-day-btn"
+              title="다음 날짜"
+              aria-label="다음 날짜"
+              class="p-1.5 rounded-xl bg-slate-100/80 hover:bg-sky-100/70 text-slate-500 hover:text-sky-700 transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="jump-today-list-btn"
+              class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 hover:bg-sky-200/80 transition-colors cursor-pointer"
+            >
+              오늘
+            </button>
+          </div>
+
+          <span id="progress-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-sky-100/80 text-sky-700">
+            0 / 0 완료
+          </span>
+        </div>
+
+        <!-- 파스텔 연하늘 진행률 바 -->
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full w-0 bg-gradient-to-r from-sky-200 via-sky-300 to-sky-400 rounded-full transition-all duration-500 ease-out"></div>
+        </div>
+      </div>
+
+      <!-- 할 일 추가 입력 폼 -->
+      <form id="todo-form" class="mb-5" autocomplete="off">
+        <div class="flex flex-col gap-2.5 bg-slate-50/90 border border-sky-100/90 focus-within:border-sky-300 focus-within:bg-white focus-within:shadow-sm rounded-2xl p-2.5 transition-all">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <input
+              type="text"
+              id="todo-input"
+              placeholder="새로운 할 일을 입력해보세요..."
+              maxlength="120"
+              class="w-full bg-transparent px-2.5 py-1.5 text-sm sm:text-base text-slate-700 placeholder-slate-400 focus:outline-none"
+              aria-label="새로운 할 일 입력"
+            />
+            <button
+              type="button"
+              id="todo-important-btn"
+              aria-pressed="false"
+              title="중요 우선순위 체크"
+              aria-label="중요 우선순위 체크"
+              class="shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200/80 text-slate-400 hover:text-amber-500 hover:bg-amber-50/70 transition-all cursor-pointer"
+            >
+              <span id="todo-important-icon" class="text-sm leading-none" aria-hidden="true">☆</span>
+              <span class="hidden sm:inline">중요</span>
+            </button>
+            <button
+              type="submit"
+              class="shrink-0 bg-sky-300 hover:bg-sky-400 active:scale-95 text-sky-950 font-semibold text-sm px-4 py-2.5 rounded-xl transition-all shadow-sm cursor-pointer flex items-center gap-1.5"
+              aria-label="할 일 추가"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>추가</span>
+            </button>
+          </div>
+
+          <!-- 주기적 / 자주 작성하는 할 일 미리보기 패널 -->
+          <div
+            id="frequent-preview-panel"
+            class="hidden flex-col gap-1.5 bg-white/95 border border-sky-200/80 rounded-xl p-2.5 shadow-sm transition-all"
+            aria-label="주기적으로 작성하는 할 일 미리보기"
+          >
+            <div class="flex items-center justify-between gap-2 px-1">
+              <span class="text-[11px] font-semibold text-sky-600 flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                </svg>
+                <span id="frequent-preview-title">주기적으로 작성하는 할 일 미리보기</span>
+              </span>
+              <button
+                type="button"
+                id="close-frequent-preview-btn"
+                class="text-[11px] text-slate-400 hover:text-slate-600 px-1.5 py-0.5 rounded-md cursor-pointer"
+              >
+                닫기
+              </button>
+            </div>
+            <ul id="frequent-preview-list" class="flex flex-col gap-1 max-h-44 overflow-y-auto">
+              <!-- JavaScript로 동적 렌더링 -->
+            </ul>
+          </div>
+
+          <!-- 카테고리(색상) 선택기 -->
+          <div class="flex flex-col gap-2 px-1 pt-2 border-t border-slate-100">
+            <div id="color-picker" class="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="할 일 카테고리 선택">
+              <button
+                type="button"
+                data-color="purple"
+                aria-checked="true"
+                class="color-dot inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-slate-200/85 text-slate-800 ring-1 ring-slate-300 font-semibold transition-all cursor-pointer"
+              >
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                <span>업무</span>
+              </button>
+              <button
+                type="button"
+                data-color="rose"
+                aria-checked="false"
+                class="color-dot inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-white/80 text-slate-500 hover:bg-rose-50/70 hover:text-rose-700 border border-slate-200/70 transition-all cursor-pointer"
+              >
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-300"></span>
+                <span>개인</span>
+              </button>
+              <button
+                type="button"
+                data-color="emerald"
+                aria-checked="false"
+                class="color-dot inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-white/80 text-slate-500 hover:bg-teal-50/70 hover:text-teal-700 border border-slate-200/70 transition-all cursor-pointer"
+              >
+                <span class="w-2.5 h-2.5 rounded-full bg-teal-300"></span>
+                <span>집안일</span>
+              </button>
+              <button
+                type="button"
+                data-color="sky"
+                aria-checked="false"
+                class="color-dot inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-white/80 text-slate-500 hover:bg-sky-50 hover:text-sky-700 border border-slate-200/70 transition-all cursor-pointer"
+              >
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                <span>루틴</span>
+              </button>
+            </div>
+
+            <!-- 날짜 입력 없이 시간 / 매주·격주·매달 / 월~일 한 줄 배치 -->
+            <div class="flex flex-nowrap items-center justify-between gap-1 w-full overflow-x-auto no-scrollbar">
+              <label class="shrink-0 inline-flex items-center gap-0.5 text-[11px] text-slate-500 bg-white/95 border border-sky-200/80 rounded-lg px-1.5 py-0.5 focus-within:border-sky-400">
+                <span class="text-[10px] font-medium text-sky-600 whitespace-nowrap">시간</span>
+                <input
+                  type="time"
+                  id="todo-time-input"
+                  aria-label="할 일 시간 선택"
+                  class="bg-transparent text-[10px] sm:text-xs font-medium text-slate-600 focus:outline-none cursor-pointer max-w-[64px] sm:max-w-none"
+                />
+                <button
+                  type="button"
+                  id="clear-time-input-btn"
+                  title="시간 선택 해제"
+                  aria-label="시간 선택 해제"
+                  class="hidden text-slate-400 hover:text-rose-500 pl-0.5 cursor-pointer"
+                >
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </label>
+
+              <div id="routine-cycle-group" class="shrink-0 inline-flex items-center bg-sky-50/80 border border-sky-200/80 rounded-lg p-0.5" role="radiogroup" aria-label="반복 주기 선택">
+                <button
+                  type="button"
+                  data-cycle="weekly"
+                  aria-checked="false"
+                  class="routine-cycle-btn px-1 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium text-sky-700 hover:bg-sky-100/80 whitespace-nowrap transition-all cursor-pointer"
+                >
+                  매주
+                </button>
+                <button
+                  type="button"
+                  data-cycle="biweekly"
+                  aria-checked="false"
+                  class="routine-cycle-btn px-1 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium text-sky-700 hover:bg-sky-100/80 whitespace-nowrap transition-all cursor-pointer"
+                >
+                  격주
+                </button>
+                <button
+                  type="button"
+                  data-cycle="monthly"
+                  aria-checked="false"
+                  class="routine-cycle-btn px-1 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-medium text-sky-700 hover:bg-sky-100/80 whitespace-nowrap transition-all cursor-pointer"
+                >
+                  매달
+                </button>
+              </div>
+
+              <div id="routine-days-group" class="shrink-0 inline-flex items-center gap-[1px] sm:gap-0.5 bg-white/95 border border-sky-200/80 rounded-lg px-1 py-0.5" role="group" aria-label="반복 요일 선택">
+                <button type="button" data-day="1" aria-pressed="false" class="routine-day-btn w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[9px] sm:text-[10px] font-medium bg-slate-100 text-slate-400 hover:bg-sky-100 transition-all cursor-pointer">월</button>
+                <button type="button" data-day="2" aria-pressed="false" class="routine-day-btn w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[9px] sm:text-[10px] font-medium bg-slate-100 text-slate-400 hover:bg-sky-100 transition-all cursor-pointer">화</button>
+                <button type="button" data-day="3" aria-pressed="false" class="routine-day-btn w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[9px] sm:text-[10px] font-medium bg-slate-100 text-slate-400 hover:bg-sky-100 transition-all cursor-pointer">수</button>
+                <button type="button" data-day="4" aria-pressed="false" class="routine-day-btn w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[9px] sm:text-[10px] font-medium bg-slate-100 text-slate-400 hover:bg-sky-100 transition-all cursor-pointer">목</button>
+                <button type="button" data-day="5" aria-pressed="false" class="routine-day-btn w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[9px] sm:text-[10px] font-medium bg-slate-100 text-slate-400 hover:bg-sky-100 transition-all cursor-pointer">금</button>
+                <button type="button" data-day="6" aria-pressed="false" class="routine-day-btn w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[9px] sm:text-[10px] font-medium bg-slate-100 text-slate-400 hover:bg-sky-100 transition-all cursor-pointer">토</button>
+                <button type="button" data-day="0" aria-pressed="false" class="routine-day-btn w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[9px] sm:text-[10px] font-medium bg-slate-100 text-slate-400 hover:bg-sky-100 transition-all cursor-pointer">일</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 개인 선택 시 표시되는 세부 '약속' 설정 바 (연락처 · 위치 · 30분 전 알람) -->
+          <div id="personal-options-bar" class="hidden flex-col gap-2.5 px-2.5 py-2.5 rounded-xl bg-rose-50/90 border border-rose-200/80 transition-all">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-xs text-rose-800 font-semibold">
+                <span aria-hidden="true">🌷</span>
+                <span>개인 일정 유형:</span>
+              </div>
+              <div class="inline-flex items-center bg-white/90 p-0.5 rounded-xl border border-rose-200/70" role="group" aria-label="개인 일정 세부 유형 선택">
+                <button
+                  type="button"
+                  id="personal-type-general-btn"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-400 text-white shadow-2xs transition-all cursor-pointer"
+                >
+                  일반 개인
+                </button>
+                <button
+                  type="button"
+                  id="personal-type-appointment-btn"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-700 hover:bg-rose-50 transition-all cursor-pointer"
+                >
+                  <span>🤝 약속 (연락처 · 위치 · 30분 전 알람)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- '약속' 클릭 시 펼쳐지는 연락처 및 위치 지정 영역 -->
+            <div id="appointment-fields" class="hidden flex-col gap-2 pt-2 border-t border-rose-200/60">
+              <!-- 만날 사람 (전화번호부 연락처 선택) -->
+              <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
+                <div class="flex-1 flex items-center gap-1.5 bg-white/95 border border-rose-200/80 rounded-xl px-2.5 py-1.5 focus-within:border-rose-400">
+                  <span class="text-xs shrink-0" aria-hidden="true">👤</span>
+                  <input
+                    type="text"
+                    id="appointment-contact-name"
+                    placeholder="만날 사람 이름 (예: 김민지)"
+                    maxlength="30"
+                    aria-label="만날 사람 이름"
+                    class="w-full bg-transparent text-xs text-slate-700 placeholder-slate-400 focus:outline-none"
+                  />
+                  <input
+                    type="tel"
+                    id="appointment-contact-phone"
+                    placeholder="전화번호 (선택)"
+                    maxlength="20"
+                    aria-label="만날 사람 전화번호"
+                    class="w-28 sm:w-32 bg-rose-50/60 rounded-lg px-2 py-0.5 text-[11px] text-slate-600 placeholder-slate-400 focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  id="open-contact-picker-btn"
+                  class="shrink-0 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-rose-200/90 hover:bg-rose-300 text-rose-950 text-xs font-semibold transition-all cursor-pointer"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                  </svg>
+                  <span>전화번호부 선택</span>
+                </button>
+              </div>
+
+              <!-- 약속 위치 지정 및 카카오맵 확인 -->
+              <div class="flex flex-col sm:flex-row sm:items-center gap-1.5">
+                <div class="flex-1 flex items-center gap-1.5 bg-white/95 border border-rose-200/80 rounded-xl px-2.5 py-1.5 focus-within:border-rose-400">
+                  <span class="text-xs shrink-0" aria-hidden="true">📍</span>
+                  <input
+                    type="text"
+                    id="appointment-location-input"
+                    placeholder="약속 위치 입력 (예: 강남역 11번 출구)"
+                    maxlength="80"
+                    aria-label="약속 위치 입력"
+                    class="w-full bg-transparent text-xs text-slate-700 placeholder-slate-400 focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  id="preview-kakaomap-btn"
+                  class="shrink-0 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-amber-200/90 hover:bg-amber-300 text-amber-950 text-xs font-semibold transition-all cursor-pointer"
+                >
+                  <span>🗺️ 카카오맵 위치 확인</span>
+                </button>
+              </div>
+
+              <!-- 30분 전 자동 알람 안내 및 브라우저 알림 권한 버튼 -->
+              <div class="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-white/80 border border-rose-100 text-[11px] text-rose-700">
+                <span class="font-medium">⏰ 약속 30분 전 카톡 발송 확인 & 카카오맵 길찾기 알람이 울려요</span>
+                <button
+                  type="button"
+                  id="request-notif-btn"
+                  class="px-2 py-0.5 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-800 font-semibold transition-colors cursor-pointer"
+                >
+                  🔔 알림 권한 켜기
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 루틴 선택 시 표시되는 단계별 연속 달성 목표(100일 -> 200일 -> 365일) 안내 바 -->
+          <div id="routine-options-bar" class="hidden flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-sky-50/90 border border-sky-200/70">
+            <div class="flex items-center gap-1.5 text-xs text-sky-800 font-medium">
+              <span aria-hidden="true">🔥</span>
+              <span>단계별 루틴 목표:</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1 text-[11px]" aria-label="루틴 단계별 목표 안내">
+              <span class="px-2.5 py-1 rounded-full font-semibold bg-sky-500 text-white shadow-2xs">
+                1단계 · 연속 100일 시작
+              </span>
+              <span class="text-sky-400 font-bold">→</span>
+              <span class="px-2 py-1 rounded-full font-medium bg-white/80 text-slate-400 border border-sky-200/70">
+                🔒 200일 (100일 달성 시)
+              </span>
+              <span class="text-sky-400 font-bold">→</span>
+              <span class="px-2 py-1 rounded-full font-medium bg-white/80 text-slate-400 border border-sky-200/70">
+                🔒 365일 (200일 달성 시)
+              </span>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <!-- 상태 및 카테고리 필터 영역 -->
+      <div class="flex flex-col gap-2.5 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex items-center bg-slate-100/80 p-1 rounded-xl" role="tablist" aria-label="진행 상태 필터">
+            <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-sky-600 shadow-xs transition-all cursor-pointer">
+              전체
+            </button>
+            <button type="button" data-filter="active" class="filter-btn px-3 py-1.5 text-xs font-medium rounded-lg text-slate-500 hover:text-slate-700 transition-all cursor-pointer">
+              진행 중
+            </button>
+            <button type="button" data-filter="completed" class="filter-btn px-3 py-1.5 text-xs font-medium rounded-lg text-slate-500 hover:text-slate-700 transition-all cursor-pointer">
+              완료됨
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="clear-completed-btn"
+            class="text-xs font-medium text-slate-400 hover:text-rose-500 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition-all cursor-pointer hidden"
+          >
+            완료 항목 지우기
+          </button>
+        </div>
+
+        <!-- 카테고리별 보기 및 색상 범례 (폰 화면 모노톤 파스텔 조화) -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="카테고리별 필터">
+            <button type="button" data-category="all" class="cat-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-700 text-white transition-all cursor-pointer">
+              전체 분류
+            </button>
+            <button type="button" data-category="purple" class="cat-filter-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100/90 text-slate-700 border border-slate-200/80 hover:bg-slate-200/70 transition-all cursor-pointer">
+              <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+              <span>업무</span>
+            </button>
+            <button type="button" data-category="rose" class="cat-filter-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-50/80 text-rose-700 border border-rose-200/70 hover:bg-rose-100/70 transition-all cursor-pointer">
+              <span class="w-2 h-2 rounded-full bg-rose-300"></span>
+              <span>개인</span>
+            </button>
+            <button type="button" data-category="emerald" class="cat-filter-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-teal-50/80 text-teal-700 border border-teal-200/70 hover:bg-teal-100/70 transition-all cursor-pointer">
+              <span class="w-2 h-2 rounded-full bg-teal-300"></span>
+              <span>집안일</span>
+            </button>
+            <button type="button" data-category="sky" class="cat-filter-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200/80 hover:bg-sky-100 transition-all cursor-pointer">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              <span>루틴</span>
+            </button>
+            <button type="button" id="list-important-only-btn" aria-pressed="false" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-50/80 text-amber-700 border border-amber-200/70 hover:bg-amber-100/80 transition-all cursor-pointer">
+              <span aria-hidden="true">⭐</span>
+              <span>중요만</span>
+            </button>
+          </div>
+
+          <span class="text-[11px] text-sky-600/90 font-medium inline-flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>시간순 자동 정렬</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 할 일 목록 리스트 -->
+      <ul id="todo-list" class="space-y-2.5 min-h-[120px]" aria-label="할 일 목록">
+        <!-- JavaScript로 동적 렌더링 -->
+      </ul>
+
+      <!-- 근무 시간 외 업무 항목 숨김/표시 전환 배너 -->
+      <div
+        id="off-hours-work-banner"
+        class="hidden mt-3 flex-col sm:flex-row items-center justify-between gap-2.5 bg-sky-50/90 border border-sky-200/80 rounded-2xl px-3.5 py-3 text-xs"
+      >
+        <div class="flex items-center gap-2 text-sky-900">
+          <span id="off-hours-work-icon" class="text-base" aria-hidden="true">🌙</span>
+          <div>
+            <p id="off-hours-work-desc" class="font-semibold">근무 시간 외에는 업무 항목이 숨겨져 있어요</p>
+            <p id="off-hours-work-window" class="text-[11px] text-sky-600">업무 표시 시간: 08:00 ~ 19:00</p>
+          </div>
+        </div>
+        <div class="w-full sm:w-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            id="show-off-hours-work-btn"
+            class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-300 hover:bg-sky-400 active:scale-95 text-sky-950 font-semibold transition-all shadow-2xs cursor-pointer"
+          >
+            <span>업무 항목도 보기</span>
+            <span id="hidden-work-count-badge" class="px-1.5 py-0.2 rounded-full bg-white/85 text-sky-800 text-[10px] font-bold">0</span>
+          </button>
+          <button
+            type="button"
+            id="hide-off-hours-work-btn"
+            class="hidden w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-sky-100 active:scale-95 text-sky-800 border border-sky-200 font-semibold transition-all shadow-2xs cursor-pointer"
+          >
+            <span>업무 항목 다시 숨기기</span>
+            <span id="visible-work-count-badge" class="px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 목록이 비어있을 때 표시되는 안내 영역 -->
+      <div id="empty-state" class="hidden flex-col items-center justify-center py-10 px-4 text-center">
+        <div class="w-16 h-16 rounded-full bg-sky-50 flex items-center justify-center mb-3 text-sky-300">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <p id="empty-title" class="text-sm font-semibold text-slate-600 mb-1">등록된 할 일이 없어요</p>
+        <p id="empty-subtitle" class="text-xs text-slate-400">위 입력창에 이 날 하고 싶은 일과 시간을 적어보세요.</p>
+      </div>
+    </section>
+
+    <!-- [뷰 2] 월별 전체 일정 달력 영역 -->
+    <section id="calendar-view" class="hidden" aria-label="월별 전체 일정 달력">
+      <!-- 월 이동 컨트롤, 중요 필터 및 이번 달 중복 제외 카테고리별 합계 -->
+      <div class="flex flex-col gap-2.5 mb-3 bg-sky-50/70 border border-sky-100/90 rounded-2xl p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              id="prev-month-btn"
+              title="이전 달"
+              aria-label="이전 달"
+              class="p-2 rounded-xl bg-white hover:bg-sky-100/80 text-slate-600 hover:text-sky-700 shadow-2xs transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+              </svg>
+            </button>
+            <h2 id="calendar-month-title" class="text-sm sm:text-base font-bold text-slate-800 px-1.5">
+              2026년 12월
+            </h2>
+            <button
+              type="button"
+              id="next-month-btn"
+              title="다음 달"
+              aria-label="다음 달"
+              class="p-2 rounded-xl bg-white hover:bg-sky-100/80 text-slate-600 hover:text-sky-700 shadow-2xs transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="today-month-btn"
+              class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white hover:bg-sky-100 text-sky-700 border border-sky-200/70 transition-colors cursor-pointer"
+            >
+              이번 달
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="calendar-important-only-btn"
+            aria-pressed="false"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white hover:bg-amber-50 text-amber-700 border border-amber-200/80 transition-all cursor-pointer"
+          >
+            <span aria-hidden="true">⭐</span>
+            <span>중요만 보기</span>
+          </button>
+        </div>
+
+        <!-- 이번 달 총합 배지 (중복 일정/반복 루틴 1개로 집계) -->
+        <div id="monthly-summary-badges" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-sky-100/80">
+          <!-- JavaScript로 동적 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 근무 시간 설정 바 (근무 1시간 전 ~ 종료 1시간 후까지만 업무 목록 자동 표시) -->
+      <div
+        title="근무 시작 1시간 전 ~ 종료 1시간 후까지만 업무 목록이 자동 표시돼요"
+        class="mb-3 bg-white/95 border border-sky-200/80 rounded-2xl px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-1.5 sm:gap-2 shadow-2xs"
+      >
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-xs font-bold text-slate-700 whitespace-nowrap flex items-center gap-1">
+            <span aria-hidden="true">💼</span>
+            <span>근무시간</span>
+          </span>
+          <span id="work-window-badge" class="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 whitespace-nowrap">
+            표시 08:00 ~ 19:00
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <label class="inline-flex items-center gap-1 bg-sky-50/80 border border-sky-200/80 rounded-xl px-1.5 sm:px-2 py-1 text-xs">
+            <span class="text-[11px] font-semibold text-sky-600 whitespace-nowrap">출근</span>
+            <input
+              type="time"
+              id="work-start-input"
+              value="09:00"
+              aria-label="근무 시작 시간 선택"
+              class="bg-transparent text-[11px] sm:text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+            />
+          </label>
+          <span class="text-xs font-bold text-slate-400">~</span>
+          <label class="inline-flex items-center gap-1 bg-sky-50/80 border border-sky-200/80 rounded-xl px-1.5 sm:px-2 py-1 text-xs">
+            <span class="text-[11px] font-semibold text-sky-600 whitespace-nowrap">퇴근</span>
+            <input
+              type="time"
+              id="work-end-input"
+              value="18:00"
+              aria-label="근무 종료 시간 선택"
+              class="bg-transparent text-[11px] sm:text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
+            />
+          </label>
+        </div>
+      </div>
+
+      <!-- 요일 헤더 -->
+      <div class="grid grid-cols-7 gap-0.5 sm:gap-1.5 mb-1.5 text-center text-[11px] sm:text-xs font-semibold">
+        <div class="py-1 text-rose-400">일</div>
+        <div class="py-1 text-slate-500">월</div>
+        <div class="py-1 text-slate-500">화</div>
+        <div class="py-1 text-slate-500">수</div>
+        <div class="py-1 text-slate-500">목</div>
+        <div class="py-1 text-slate-500">금</div>
+        <div class="py-1 text-sky-500">토</div>
+      </div>
+
+      <!-- 달력 날짜 그리드 -->
+      <div id="calendar-grid" class="grid grid-cols-7 gap-0.5 sm:gap-1.5 mb-3" role="grid" aria-label="월별 날짜 목록">
+        <!-- JavaScript로 동적 렌더링 -->
+      </div>
+
+      <!-- 날짜 한 번 클릭 후 달력을 위로 올리면 보이는 선택 날짜 일정 영역 -->
+      <div id="calendar-selected-schedule" class="bg-slate-50/90 border border-sky-100/90 rounded-2xl p-3.5 transition-all">
+        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
+          <div class="flex items-center gap-2">
+            <span id="calendar-selected-date-label" class="text-xs sm:text-sm font-bold text-slate-700"></span>
+            <span id="calendar-selected-count" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">0개</span>
+          </div>
+          <span class="text-[11px] text-sky-600 font-medium">두 번 탭하면 할 일 목록으로 이동</span>
+        </div>
+
+        <ul id="calendar-detail-list" class="space-y-1.5">
+          <!-- 선택된 날짜의 일정 렌더링 -->
+        </ul>
+        <p id="calendar-detail-empty" class="hidden text-xs text-slate-400 py-3 text-center">
+          선택한 날짜에는 등록된 일정이 없어요.
+        </p>
+      </div>
+    </section>
+
+    <!-- [뷰 3] 안드로이드 위젯 컴팩트 뷰 (?mode=widget 실행 또는 위젯 모드 전환 시 표시) -->
+    <section id="widget-view" class="hidden" aria-label="안드로이드 위젯 컴팩트 일정 보기">
+      <div class="bg-gradient-to-br from-sky-50/95 via-slate-50/95 to-sky-100/85 border border-sky-200/80 rounded-3xl p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 mb-1">
+              🤖 Android 위젯 뷰
+            </span>
+            <h2 id="widget-date-title" class="text-sm sm:text-base font-bold text-slate-800"></h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span id="widget-progress-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white text-sky-700 border border-sky-200/70">
+              0 / 0 완료
+            </span>
+            <button
+              type="button"
+              id="exit-widget-mode-btn"
+              class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-300 hover:bg-sky-400 text-sky-950 transition-colors cursor-pointer"
+            >
+              전체 앱
+            </button>
+          </div>
+        </div>
+
+        <!-- 위젯 진행률 바 -->
+        <div class="w-full h-2 bg-white/80 rounded-full overflow-hidden mb-3">
+          <div id="widget-progress-bar" class="h-full w-0 bg-gradient-to-r from-sky-200 via-sky-300 to-sky-400 rounded-full transition-all duration-300"></div>
+        </div>
+
+        <!-- 위젯 빠른 할 일 추가 -->
+        <form id="widget-quick-form" class="flex items-center gap-1.5 mb-3" autocomplete="off">
+          <input
+            type="text"
+            id="widget-quick-input"
+            placeholder="오늘 할 일 빠르게 추가..."
+            maxlength="80"
+            class="flex-1 bg-white/95 border border-sky-200/80 focus:border-sky-400 rounded-xl px-3 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="shrink-0 px-3 py-1.5 rounded-xl bg-sky-300 hover:bg-sky-400 text-sky-950 text-xs font-bold transition-colors cursor-pointer"
+          >
+            + 추가
+          </button>
+        </form>
+
+        <!-- 오늘 일정 컴팩트 체크리스트 -->
+        <ul id="widget-todo-list" class="space-y-1.5 max-h-64 overflow-y-auto">
+          <!-- JavaScript로 동적 렌더링 -->
+        </ul>
+        <p id="widget-empty-text" class="hidden text-xs text-slate-400 text-center py-5">
+          오늘 남은 일정이 모두 완료되었어요! 🩵
+        </p>
+      </div>
+    </section>
+
+    <!-- 하단 안내 문구 및 데이터 백업/복원 영역 -->
+    <footer class="mt-6 pt-4 border-t border-slate-100 flex flex-col gap-3 text-[11px] text-slate-400">
+      <div class="flex flex-wrap items-center justify-between gap-1">
+        <span id="footer-hint">달력 날짜를 길게 누르면 휴무·교육·출장을 지정할 수 있어요</span>
+        <span id="active-count">남은 일 0개</span>
+      </div>
+
+      <!-- 안드로이드 브라우저 데이터 초기화 방지용 백업 / 복원 컨트롤 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50/80 border border-slate-100 rounded-2xl px-3 py-2">
+        <span class="text-[11px] text-slate-500 font-medium">데이터 안전 보관</span>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            id="export-backup-btn"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-sky-50 text-slate-600 hover:text-sky-700 border border-slate-200/80 font-semibold transition-all cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5 text-sky-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>백업 저장</span>
+          </button>
+          <button
+            type="button"
+            id="import-backup-btn"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-teal-50 text-slate-600 hover:text-teal-700 border border-slate-200/80 font-semibold transition-all cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5 text-teal-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            <span>백업 복원</span>
+          </button>
+          <input type="file" id="import-file-input" accept=".json,application/json" class="hidden" aria-label="백업 JSON 파일 선택" />
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 백업 복원 방식 선택 모달 -->
+  <div
+    id="restore-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="restore-modal-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/30 backdrop-blur-xs p-4"
+  >
+    <div class="w-full max-w-sm bg-white border border-sky-100 rounded-3xl shadow-xl p-5 text-center">
+      <div class="w-11 h-11 mx-auto mb-3 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+        </svg>
+      </div>
+      <h3 id="restore-modal-title" class="text-base font-bold text-slate-800 mb-1">일정 백업 불러오기</h3>
+      <p id="restore-modal-desc" class="text-xs text-slate-500 mb-4 leading-relaxed">
+        백업 파일에서 일정을 찾았어요. 어떻게 적용할까요?
+      </p>
+      <div class="flex flex-col gap-2">
+        <button
+          type="button"
+          id="restore-merge-btn"
+          class="w-full py-2.5 px-4 rounded-xl bg-sky-300 hover:bg-sky-400 text-sky-950 text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+        >
+          기존 일정에 합치기 (중복 제외)
+        </button>
+        <button
+          type="button"
+          id="restore-replace-btn"
+          class="w-full py-2.5 px-4 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+        >
+          백업 파일 내용으로 덮어쓰기
+        </button>
+        <button
+          type="button"
+          id="restore-cancel-btn"
+          class="w-full py-2 px-4 rounded-xl text-slate-400 hover:text-slate-600 text-xs font-medium transition-all cursor-pointer"
+        >
+          취소
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 월별 달력 일자 길게 누르기 휴무일·교육·출장 지정 팝업 모달 -->
+  <div
+    id="dayoff-picker-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dayoff-modal-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-xs p-4"
+  >
+    <div class="w-full max-w-xs sm:max-w-sm bg-white border border-sky-100 rounded-3xl shadow-xl p-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <span id="dayoff-modal-date-label" class="inline-block text-[11px] font-semibold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full mb-1">
+            2026년 12월 10일 (목)
+          </span>
+          <h3 id="dayoff-modal-title" class="text-base font-bold text-slate-800">휴무일 · 일정 상태 지정</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">연차·패밀리데이 지정 시 업무 항목이 자동 숨김돼요</p>
+        </div>
+        <button
+          type="button"
+          id="close-dayoff-modal-btn"
+          aria-label="휴무일 지정 팝업 닫기"
+          class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="dayoff-modal-grid" class="grid grid-cols-2 gap-2 mb-3" role="group" aria-label="휴무일 및 교육·출장 항목 선택">
+        <button
+          type="button"
+          data-modal-dayoff="annual"
+          aria-pressed="false"
+          class="modal-dayoff-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 transition-all cursor-pointer"
+        >
+          <span aria-hidden="true" class="grayscale opacity-75">🌴</span>
+          <span>연차</span>
+        </button>
+        <button
+          type="button"
+          data-modal-dayoff="family"
+          aria-pressed="false"
+          class="modal-dayoff-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 transition-all cursor-pointer"
+        >
+          <span aria-hidden="true" class="grayscale opacity-75">🏡</span>
+          <span>패밀리데이</span>
+        </button>
+        <button
+          type="button"
+          data-modal-dayoff="inhouse_edu"
+          aria-pressed="false"
+          class="modal-dayoff-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-semibold bg-white hover:bg-sky-50 text-slate-700 border border-slate-200/80 transition-all cursor-pointer"
+        >
+          <span aria-hidden="true">🏫</span>
+          <span>사내교육</span>
+        </button>
+        <button
+          type="button"
+          data-modal-dayoff="external_edu"
+          aria-pressed="false"
+          class="modal-dayoff-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-semibold bg-white hover:bg-sky-50 text-slate-700 border border-slate-200/80 transition-all cursor-pointer"
+        >
+          <span aria-hidden="true">🎓</span>
+          <span>사외교육</span>
+        </button>
+        <button
+          type="button"
+          data-modal-dayoff="seminar"
+          aria-pressed="false"
+          class="modal-dayoff-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-semibold bg-white hover:bg-sky-50 text-slate-700 border border-slate-200/80 transition-all cursor-pointer"
+        >
+          <span aria-hidden="true">🎤</span>
+          <span>세미나</span>
+        </button>
+        <button
+          type="button"
+          data-modal-dayoff="business_trip"
+          aria-pressed="false"
+          class="modal-dayoff-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs font-semibold bg-white hover:bg-sky-50 text-slate-700 border border-slate-200/80 transition-all cursor-pointer"
+        >
+          <span aria-hidden="true">✈️</span>
+          <span>출장</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          id="clear-dayoff-modal-btn"
+          class="hidden flex-1 py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-all cursor-pointer"
+        >
+          지정 해제
+        </button>
+        <button
+          type="button"
+          id="cancel-dayoff-modal-btn"
+          class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 text-xs font-semibold transition-all cursor-pointer"
+        >
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 전화번호부 연락처 선택 및 새 연락처 추가 모달 -->
+  <div
+    id="contact-book-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="contact-book-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-xs p-4"
+  >
+    <div class="w-full max-w-md bg-white border border-rose-100 rounded-3xl shadow-xl p-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-base">
+            📱
+          </div>
+          <div>
+            <h3 id="contact-book-title" class="text-base font-bold text-slate-800">전화번호부 연락처 선택</h3>
+            <p class="text-[11px] text-slate-400">약속 상대를 선택하거나 새 연락처를 등록하세요</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="close-contact-book-btn"
+          aria-label="연락처 창 닫기"
+          class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 안드로이드 기기 내장 전화번호부 직접 연동 버튼 -->
+      <button
+        type="button"
+        id="native-device-contacts-btn"
+        class="w-full mb-3 py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+      >
+        <span>📲 안드로이드 기기 전화번호부에서 직접 가져오기</span>
+      </button>
+
+      <!-- 연락처 검색창 -->
+      <div class="mb-2.5">
+        <input
+          type="text"
+          id="contact-search-input"
+          placeholder="이름 또는 전화번호 검색..."
+          class="w-full bg-slate-50 border border-slate-200/80 focus:border-rose-300 focus:bg-white rounded-xl px-3 py-2 text-xs text-slate-700 placeholder-slate-400 focus:outline-none"
+        />
+      </div>
+
+      <!-- 저장된 연락처 목록 -->
+      <ul id="contact-book-list" class="space-y-1.5 max-h-48 overflow-y-auto mb-3 pr-0.5">
+        <!-- JavaScript로 동적 렌더링 -->
+      </ul>
+
+      <!-- 새 연락처 빠른 등록 폼 -->
+      <form id="add-contact-form" class="pt-3 border-t border-slate-100 flex flex-col gap-2">
+        <span class="text-[11px] font-semibold text-slate-500">+ 새 연락처 추가 후 바로 선택</span>
+        <div class="flex items-center gap-1.5">
+          <input
+            type="text"
+            id="new-contact-name"
+            placeholder="이름 (예: 최유진)"
+            maxlength="30"
+            class="flex-1 bg-slate-50 border border-slate-200/80 focus:border-rose-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none"
+          />
+          <input
+            type="tel"
+            id="new-contact-phone"
+            placeholder="010-0000-0000"
+            maxlength="20"
+            class="flex-1 bg-slate-50 border border-slate-200/80 focus:border-rose-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="shrink-0 px-3 py-1.5 rounded-xl bg-rose-300 hover:bg-rose-400 text-rose-950 text-xs font-semibold transition-all cursor-pointer"
+          >
+            등록
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 약속 30분 전 알람 모달 (카톡 전송 확인 & 현재 위치 -> 약속 위치 카카오맵 길찾기) -->
+  <div
+    id="appointment-alarm-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="alarm-modal-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4"
+  >
+    <div class="w-full max-w-md bg-white border-2 border-rose-200 rounded-3xl shadow-2xl p-5 sm:p-6">
+      <!-- 상단 알람 배너 -->
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-200 to-amber-100 text-rose-700 flex items-center justify-center text-2xl animate-bounce shrink-0">
+          ⏰
+        </div>
+        <div class="min-w-0 flex-1">
+          <span id="alarm-countdown-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 mb-1">
+            약속 30분 전 알람
+          </span>
+          <h3 id="alarm-modal-title" class="text-base sm:text-lg font-bold text-slate-800 truncate">
+            약속 일정 알림
+          </h3>
+          <p id="alarm-time-summary" class="text-xs text-slate-500"></p>
+        </div>
+      </div>
+
+      <!-- 1. 카카오톡 전송 여부 확인 카드 -->
+      <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5 mb-3">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <p id="alarm-kakao-question" class="text-xs sm:text-sm font-bold text-amber-950">
+            💬 상대방에게 카톡을 보낼까요?
+          </p>
+          <span id="alarm-contact-chip" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white text-amber-800 border border-amber-200/70 shrink-0">
+            연락처 미지정
+          </span>
+        </div>
+        <textarea
+          id="alarm-kakao-message"
+          rows="2"
+          aria-label="카카오톡 전송 메시지 미리보기"
+          class="w-full bg-white/95 border border-amber-200/80 rounded-xl p-2 text-xs text-slate-700 focus:outline-none focus:border-amber-400 mb-2 resize-none"
+        ></textarea>
+        <button
+          type="button"
+          id="alarm-send-kakao-btn"
+          class="w-full py-2.5 px-4 rounded-xl bg-[#FEE500] hover:bg-[#fada0a] active:scale-[0.99] text-[#191919] text-xs sm:text-sm font-bold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3C6.48 3 2 6.58 2 11c0 2.84 1.86 5.33 4.64 6.75-.15.54-.96 3.47-1 3.69 0 .05.02.1.06.13.04.03.09.04.14.02.19-.03 4.38-2.88 5.08-3.37.35.05.71.08 1.08.08 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/>
+          </svg>
+          <span>네, 메시지 복사 후 카카오톡 열기</span>
+        </button>
+      </div>
+
+      <!-- 2. 현재 위치 -> 약속 위치 카카오맵 길찾기 카드 -->
+      <div class="bg-sky-50/80 border border-sky-200/80 rounded-2xl p-3.5 mb-4">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <p class="text-xs sm:text-sm font-bold text-sky-950">
+            🗺️ 현재 위치 → 약속 위치 길찾기
+          </p>
+          <span id="alarm-gps-status" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-sky-700 border border-sky-200/70">
+            GPS 준비됨
+          </span>
+        </div>
+        <p id="alarm-location-label" class="text-xs text-sky-800 font-medium mb-2.5">
+          목적지: 미지정
+        </p>
+        <button
+          type="button"
+          id="alarm-open-kakaomap-btn"
+          class="w-full py-2.5 px-4 rounded-xl bg-sky-400 hover:bg-sky-500 active:scale-[0.99] text-white text-xs sm:text-sm font-bold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+          </svg>
+          <span>카카오맵으로 현재 위치에서 가는 길 보기</span>
+        </button>
+      </div>
+
+      <!-- 하단 알람 닫기 버튼 -->
+      <button
+        type="button"
+        id="close-alarm-modal-btn"
+        class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+      >
+        확인 (알람 닫기)
+      </button>
+    </div>
+  </div>
+
+  <!-- 안드로이드(Android) 위젯 추가 및 연동 가이드 모달 -->
+  <div
+    id="widget-guide-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="widget-guide-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+  >
+    <div class="w-full max-w-md bg-white border border-sky-100 rounded-3xl shadow-2xl p-5 max-h-[88dvh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-sky-100 to-slate-100 text-sky-700 flex items-center justify-center text-base">
+            🤖
+          </div>
+          <div>
+            <h3 id="widget-guide-title" class="text-base font-bold text-slate-800">안드로이드 홈 화면 위젯 추가</h3>
+            <p class="text-[11px] text-slate-400">Android 홈 화면에서 오늘 일정을 바로 확인하세요</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="close-widget-guide-btn"
+          aria-label="위젯 안내 창 닫기"
+          class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 실시간 안드로이드 위젯 카드 미리보기 -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold text-sky-700">✨ 실제 위젯 카드 미리보기 (앱 위젯뷰 동일 화면)</span>
+          <button
+            type="button"
+            id="switch-to-widget-view-btn"
+            class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-800 transition-colors cursor-pointer"
+          >
+            위젯 화면으로 전환 →
+          </button>
+        </div>
+        <div class="bg-gradient-to-br from-sky-50/95 via-slate-50/95 to-sky-100/85 border border-sky-200/80 rounded-[24px] p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div>
+              <span class="inline-block text-[9px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 mb-0.5">
+                🤖 Android 위젯 뷰
+              </span>
+              <div id="preview-widget-date" class="text-xs font-bold text-slate-800"></div>
+            </div>
+            <div class="flex items-center gap-1">
+              <span id="preview-widget-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-sky-700 border border-sky-200/70">0 / 0 완료</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-300 text-sky-950">위젯 뷰</span>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-white/85 rounded-full overflow-hidden mb-2">
+            <div id="preview-widget-progress-bar" class="h-full w-0 bg-gradient-to-r from-sky-200 via-sky-300 to-sky-400 rounded-full transition-all duration-300"></div>
+          </div>
+          <div class="flex items-center justify-between gap-1.5 bg-white/95 border border-sky-200/80 rounded-xl px-2.5 py-1.5 mb-2">
+            <span class="text-[10px] text-slate-400 truncate">오늘 할 일 빠르게 추가...</span>
+            <span class="shrink-0 px-2 py-0.5 rounded-lg bg-sky-300 text-sky-950 text-[10px] font-bold">+ 추가</span>
+          </div>
+          <ul id="preview-widget-items" class="space-y-1 text-xs">
+            <!-- JavaScript로 오늘 할 일 미리보기 렌더링 -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- 방법 1: 안드로이드 Chrome / 삼성 인터넷 [홈 화면에 추가] & 앱 바로가기 위젯 -->
+      <div class="bg-sky-50/70 border border-sky-200/70 rounded-2xl p-3.5 mb-3">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <h4 class="text-xs font-bold text-sky-900">방법 1. 크롬 · 삼성 인터넷 [앱 설치] & 위젯 바로가기 (추천)</h4>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-sky-700">무료 · 기본앱</span>
+        </div>
+        <ol class="text-[11px] text-slate-600 space-y-1 list-decimal list-inside mb-2.5 leading-relaxed">
+          <li>크롬 또는 삼성 인터넷 메뉴(⋮ / ≡)에서 <strong>[홈 화면에 추가]</strong>를 눌러 앱 아이콘을 생성합니다.</li>
+          <li>안드로이드 홈 화면에서 <strong>[나의 일정]</strong> 아이콘을 길게 누르면 <strong>[위젯 뷰]</strong> · <strong>[+ 빠른 추가]</strong> 바로가기가 표시되며, 길게 끌어 홈 화면 위젯으로 배치할 수 있습니다.</li>
+          <li>삼성 기본 <strong>[웹페이지 위젯]</strong>이나 <strong>HTTP Shortcuts</strong> 앱에 아래 주소를 넣어도 바로 열립니다.</li>
+        </ol>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            id="copy-widget-url-btn"
+            class="flex-1 py-2 px-3 rounded-xl bg-sky-300 hover:bg-sky-400 text-sky-950 text-xs font-bold transition-all cursor-pointer"
+          >
+            🔗 위젯 전용 주소 복사
+          </button>
+          <button
+            type="button"
+            id="copy-quickadd-url-btn"
+            class="py-2 px-3 rounded-xl bg-white hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition-all cursor-pointer"
+          >
+            + 빠른추가 주소 복사
+          </button>
+        </div>
+      </div>
+
+      <!-- 방법 2: 안드로이드 KWGT / 커스텀 위젯 설정 데이터 복사 -->
+      <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-3.5 mb-3">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <h4 class="text-xs font-bold text-slate-800">방법 2. 홈 화면에 일정 카드 직접 띄우기 (KWGT / 위젯앱)</h4>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-sky-700 border border-sky-100">실시간 위젯</span>
+        </div>
+        <p class="text-[11px] text-slate-600 mb-2 leading-relaxed">
+          안드로이드 <strong>KWGT</strong> 또는 <strong>HTTP Request Shortcuts</strong> 위젯 앱에 아래 설정 코드를 붙여넣으면, 앱 위젯뷰와 동일한 디자인·색상·일정 목록이 홈 화면에 직접 표시됩니다.
+        </p>
+        <textarea
+          id="android-widget-code-box"
+          rows="3"
+          readonly
+          aria-label="Android 위젯 설정 코드"
+          class="w-full bg-white/95 border border-slate-200/80 rounded-xl p-2 text-[10px] font-mono text-slate-600 focus:outline-none mb-2 resize-none"
+        ></textarea>
+        <button
+          type="button"
+          id="copy-android-widget-code-btn"
+          class="w-full py-2 px-3 rounded-xl bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs font-bold transition-all cursor-pointer"
+        >
+          📋 Android 위젯 설정 코드 한 번에 복사하기
+        </button>
+      </div>
+
+      <button
+        type="button"
+        id="confirm-widget-guide-btn"
+        class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 text-xs font-semibold transition-all cursor-pointer"
+      >
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <!-- 알림 토스트 메시지 (삭제 실행 취소 등) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-center gap-3 bg-slate-800/95 text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-lg backdrop-blur-sm"
+  >
+    <span id="toast-message">할 일이 삭제되었습니다.</span>
+    <button
+      type="button"
+      id="toast-undo-btn"
+      class="text-sky-300 hover:text-sky-200 font-semibold underline underline-offset-2 cursor-pointer hidden"
+    >
+      실행 취소
+    </button>
+  </div>
+
+  <script>
+    /**
+     * 안드로이드(Android) 파스텔 투두 리스트 애플리케이션 전체 스크립트
+     */
+
+    // 로컬 스토리지 키
+    const STORAGE_KEY = 'pastel_todo_items_v3';
+    const CONTACTS_STORAGE_KEY = 'pastel_todo_contacts_v1';
+    const WORK_HOURS_STORAGE_KEY = 'pastel_todo_work_hours_v1';
+    const DAY_OFF_STORAGE_KEY = 'pastel_todo_day_offs_v1';
+    const LEGACY_STORAGE_KEY_V2 = 'pastel_todo_items_v2';
+    const LEGACY_STORAGE_KEY = 'pastel_todo_items_v1';
+
+    // 4가지 카테고리 모노톤 조화 파스텔 테마 정의 (연하늘 메인 컬러 기반)
+    const PASTEL_THEMES = {
+      purple: {
+        label: '업무',
+        dot: 'bg-slate-500',
+        badge: 'bg-slate-200/80 text-slate-700',
+        calBadge: 'bg-slate-200/80 text-slate-700',
+        cardBg: 'bg-slate-50/75 border-slate-200/80 hover:border-slate-300',
+        checkBorder: 'border-slate-300 hover:border-slate-400',
+        checkBg: 'bg-slate-500 border-slate-500',
+        selectedBtn: 'bg-slate-200/85 text-slate-800 ring-1 ring-slate-300 font-semibold',
+        unselectedBtn: 'bg-white/80 text-slate-500 hover:bg-slate-100 hover:text-slate-700 border border-slate-200/70',
+      },
+      rose: {
+        label: '개인',
+        dot: 'bg-rose-300',
+        badge: 'bg-rose-100/70 text-rose-700',
+        calBadge: 'bg-rose-100/70 text-rose-700',
+        cardBg: 'bg-rose-50/35 border-rose-100/80 hover:border-rose-200',
+        checkBorder: 'border-rose-200 hover:border-rose-300',
+        checkBg: 'bg-rose-300 border-rose-300',
+        selectedBtn: 'bg-rose-100/80 text-rose-800 ring-1 ring-rose-200 font-semibold',
+        unselectedBtn: 'bg-white/80 text-slate-500 hover:bg-rose-50/60 hover:text-rose-700 border border-slate-200/70',
+      },
+      emerald: {
+        label: '집안일',
+        dot: 'bg-teal-300',
+        badge: 'bg-teal-100/70 text-teal-700',
+        calBadge: 'bg-teal-100/70 text-teal-700',
+        cardBg: 'bg-teal-50/35 border-teal-100/80 hover:border-teal-200',
+        checkBorder: 'border-teal-200 hover:border-teal-300',
+        checkBg: 'bg-teal-400 border-teal-400',
+        selectedBtn: 'bg-teal-100/80 text-teal-800 ring-1 ring-teal-200 font-semibold',
+        unselectedBtn: 'bg-white/80 text-slate-500 hover:bg-teal-50/60 hover:text-teal-700 border border-slate-200/70',
+      },
+      sky: {
+        label: '루틴',
+        dot: 'bg-sky-400',
+        badge: 'bg-sky-100/85 text-sky-700',
+        calBadge: 'bg-sky-100/85 text-sky-700',
+        cardBg: 'bg-sky-50/55 border-sky-100 hover:border-sky-200',
+        checkBorder: 'border-sky-300 hover:border-sky-400',
+        checkBg: 'bg-sky-400 border-sky-400',
+        selectedBtn: 'bg-sky-100 text-sky-800 ring-1 ring-sky-300 font-semibold',
+        unselectedBtn: 'bg-white/80 text-slate-500 hover:bg-sky-50 hover:text-sky-700 border border-slate-200/70',
+      },
+    };
+
+    const WEEKDAY_NAMES_KO = ['일', '월', '화', '수', '목', '금', '토'];
+    const ALL_ROUTINE_DAYS = [1, 2, 3, 4, 5, 6, 0];
+
+    // 휴무일(회색 아이콘) 및 교육·세미나·출장(연하늘/슬레이트 모노톤) 상태 정의
+    const DAY_STATUS_TYPES = {
+      annual: {
+        label: '연차',
+        icon: '🌴',
+        iconGray: true,
+        calBadge: 'bg-slate-200/85 text-slate-600',
+        listActive: 'bg-slate-200 text-slate-700 border-slate-300 font-bold',
+        calActive: 'bg-slate-200 text-slate-800 border-slate-300 font-bold shadow-2xs',
+        calInactive: 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200/80 font-semibold',
+      },
+      family: {
+        label: '패밀리데이',
+        icon: '🏡',
+        iconGray: true,
+        calBadge: 'bg-slate-200/85 text-slate-600',
+        listActive: 'bg-slate-200 text-slate-700 border-slate-300 font-bold',
+        calActive: 'bg-slate-200 text-slate-800 border-slate-300 font-bold shadow-2xs',
+        calInactive: 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200/80 font-semibold',
+      },
+      inhouse_edu: {
+        label: '사내교육',
+        icon: '🏫',
+        iconGray: false,
+        calBadge: 'bg-sky-100/90 text-sky-700',
+        listActive: 'bg-sky-100 text-sky-800 border-sky-300 font-bold',
+        calActive: 'bg-sky-200 text-sky-950 border-sky-300 font-bold shadow-2xs',
+        calInactive: 'bg-white hover:bg-sky-50 text-slate-600 border-slate-200/80 font-semibold',
+      },
+      external_edu: {
+        label: '사외교육',
+        icon: '🎓',
+        iconGray: false,
+        calBadge: 'bg-sky-100/90 text-sky-700',
+        listActive: 'bg-sky-100 text-sky-800 border-sky-300 font-bold',
+        calActive: 'bg-sky-200 text-sky-950 border-sky-300 font-bold shadow-2xs',
+        calInactive: 'bg-white hover:bg-sky-50 text-slate-600 border-slate-200/80 font-semibold',
+      },
+      seminar: {
+        label: '세미나',
+        icon: '🎤',
+        iconGray: false,
+        calBadge: 'bg-sky-100/90 text-sky-700',
+        listActive: 'bg-sky-100 text-sky-800 border-sky-300 font-bold',
+        calActive: 'bg-sky-200 text-sky-950 border-sky-300 font-bold shadow-2xs',
+        calInactive: 'bg-white hover:bg-sky-50 text-slate-600 border-slate-200/80 font-semibold',
+      },
+      business_trip: {
+        label: '출장',
+        icon: '✈️',
+        iconGray: false,
+        calBadge: 'bg-sky-100/90 text-sky-700',
+        listActive: 'bg-sky-100 text-sky-800 border-sky-300 font-bold',
+        calActive: 'bg-sky-200 text-sky-950 border-sky-300 font-bold shadow-2xs',
+        calInactive: 'bg-white hover:bg-sky-50 text-slate-600 border-slate-200/80 font-semibold',
+      },
+    };
+
+    /**
+     * 날짜 및 시간 유틸리티 함수
+     */
+    function getTodayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function normalizeDateKey(raw) {
+      if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+        return raw.trim();
+      }
+      return getTodayKey();
+    }
+
+    function normalizeTimeValue(raw) {
+      if (typeof raw === 'string' && /^([01]\d|2[0-3]):([0-5]\d)$/.test(raw.trim())) {
+        return raw.trim();
+      }
+      return '';
+    }
+
+    function parseDateKey(dateKey) {
+      const [y, m, d] = normalizeDateKey(dateKey).split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDaysToDateKey(dateKey, deltaDays) {
+      const dt = parseDateKey(dateKey);
+      dt.setDate(dt.getDate() + deltaDays);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatKoreanDate(dateKey) {
+      const dt = parseDateKey(dateKey);
+      const y = dt.getFullYear();
+      const m = dt.getMonth() + 1;
+      const d = dt.getDate();
+      const w = WEEKDAY_NAMES_KO[dt.getDay()];
+      return `${y}년 ${m}월 ${d}일 (${w})`;
+    }
+
+    function formatKoreanTime(timeStr) {
+      const norm = normalizeTimeValue(timeStr);
+      if (!norm) return '';
+      const [hStr, mStr] = norm.split(':');
+      const h = Number(hStr);
+      const period = h < 12 ? '오전' : '오후';
+      const displayHour = h === 0 ? 12 : h > 12 ? h - 12 : h;
+      return `${period} ${String(displayHour).padStart(2, '0')}:${mStr}`;
+    }
+
+    function timeToMinutes(timeStr) {
+      const norm = normalizeTimeValue(timeStr);
+      if (!norm) return null;
+      const [h, m] = norm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTimeStr(totalMinutes) {
+      const wrapped = ((totalMinutes % 1440) + 1440) % 1440;
+      const h = String(Math.floor(wrapped / 60)).padStart(2, '0');
+      const m = String(wrapped % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function generateId() {
+      return `todo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 애플리케이션 전역 상태
+    let todos = [];
+    let activeTab = 'list';
+    let selectedDate = getTodayKey();
+    let calendarYear = new Date().getFullYear();
+    let calendarMonth = new Date().getMonth();
+    let currentFilter = 'all';
+    let currentCategoryFilter = 'all';
+    let selectedColor = 'purple';
+    let isNewTodoImportant = false;
+    let selectedRoutineCycle = 'weekly';
+    let selectedRoutineDays = [];
+    let isAppointmentMode = false;
+    let listImportantOnly = false;
+    let calendarImportantOnly = false;
+    let workHours = { start: '09:00', end: '18:00' };
+    let dayOffMap = {};
+    let dayoffTargetDate = getTodayKey();
+    let showOffHoursWork = false;
+    let savedContacts = [];
+    let lastDeletedItem = null;
+    let toastTimer = null;
+    let pendingRestoreItems = null;
+    let activeAlarmAppointment = null;
+    const triggeredAlarmKeys = new Set();
+    let draggedTodoId = null;
+    let lastCalendarTapDate = '';
+    let lastCalendarTapTime = 0;
+
+    // DOM 요소 참조
+    const tabListBtn = document.getElementById('tab-list-btn');
+    const tabCalendarBtn = document.getElementById('tab-calendar-btn');
+    const listView = document.getElementById('list-view');
+    const calendarView = document.getElementById('calendar-view');
+    const widgetView = document.getElementById('widget-view');
+
+    const openWidgetGuideBtn = document.getElementById('open-widget-guide-btn');
+    const widgetDateTitle = document.getElementById('widget-date-title');
+    const widgetProgressBadge = document.getElementById('widget-progress-badge');
+    const widgetProgressBar = document.getElementById('widget-progress-bar');
+    const exitWidgetModeBtn = document.getElementById('exit-widget-mode-btn');
+    const widgetQuickForm = document.getElementById('widget-quick-form');
+    const widgetQuickInput = document.getElementById('widget-quick-input');
+    const widgetTodoList = document.getElementById('widget-todo-list');
+    const widgetEmptyText = document.getElementById('widget-empty-text');
+
+    const widgetGuideModal = document.getElementById('widget-guide-modal');
+    const closeWidgetGuideBtn = document.getElementById('close-widget-guide-btn');
+    const confirmWidgetGuideBtn = document.getElementById('confirm-widget-guide-btn');
+    const switchToWidgetViewBtn = document.getElementById('switch-to-widget-view-btn');
+    const previewWidgetDate = document.getElementById('preview-widget-date');
+    const previewWidgetCount = document.getElementById('preview-widget-count');
+    const previewWidgetProgressBar = document.getElementById('preview-widget-progress-bar');
+    const previewWidgetItems = document.getElementById('preview-widget-items');
+    const copyWidgetUrlBtn = document.getElementById('copy-widget-url-btn');
+    const copyQuickaddUrlBtn = document.getElementById('copy-quickadd-url-btn');
+    const androidWidgetCodeBox = document.getElementById('android-widget-code-box');
+    const copyAndroidWidgetCodeBtn = document.getElementById('copy-android-widget-code-btn');
+
+    const prevDayBtn = document.getElementById('prev-day-btn');
+    const nextDayBtn = document.getElementById('next-day-btn');
+    const currentDateEl = document.getElementById('current-date');
+    const listDayoffBadge = document.getElementById('list-dayoff-badge');
+    const jumpTodayListBtn = document.getElementById('jump-today-list-btn');
+    const progressBadge = document.getElementById('progress-badge');
+    const progressBar = document.getElementById('progress-bar');
+
+    const todoForm = document.getElementById('todo-form');
+    const todoInput = document.getElementById('todo-input');
+    const todoImportantBtn = document.getElementById('todo-important-btn');
+    const todoImportantIcon = document.getElementById('todo-important-icon');
+    const frequentPreviewPanel = document.getElementById('frequent-preview-panel');
+    const frequentPreviewTitle = document.getElementById('frequent-preview-title');
+    const frequentPreviewList = document.getElementById('frequent-preview-list');
+    const closeFrequentPreviewBtn = document.getElementById('close-frequent-preview-btn');
+
+    const colorButtons = document.querySelectorAll('.color-dot');
+    const todoTimeInput = document.getElementById('todo-time-input');
+    const clearTimeInputBtn = document.getElementById('clear-time-input-btn');
+    const routineCycleGroup = document.getElementById('routine-cycle-group');
+    const routineDaysGroup = document.getElementById('routine-days-group');
+    const routineCycleButtons = document.querySelectorAll('.routine-cycle-btn');
+    const routineDayButtons = document.querySelectorAll('.routine-day-btn');
+    const routineOptionsBar = document.getElementById('routine-options-bar');
+
+    const personalOptionsBar = document.getElementById('personal-options-bar');
+    const personalTypeGeneralBtn = document.getElementById('personal-type-general-btn');
+    const personalTypeAppointmentBtn = document.getElementById('personal-type-appointment-btn');
+    const appointmentFields = document.getElementById('appointment-fields');
+    const appointmentContactName = document.getElementById('appointment-contact-name');
+    const appointmentContactPhone = document.getElementById('appointment-contact-phone');
+    const openContactPickerBtn = document.getElementById('open-contact-picker-btn');
+    const appointmentLocationInput = document.getElementById('appointment-location-input');
+    const previewKakaomapBtn = document.getElementById('preview-kakaomap-btn');
+    const requestNotifBtn = document.getElementById('request-notif-btn');
+
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const clearCompletedBtn = document.getElementById('clear-completed-btn');
+    const categoryFilterButtons = document.querySelectorAll('.cat-filter-btn');
+    const listImportantOnlyBtn = document.getElementById('list-important-only-btn');
+
+    const todoList = document.getElementById('todo-list');
+    const offHoursWorkBanner = document.getElementById('off-hours-work-banner');
+    const offHoursWorkIcon = document.getElementById('off-hours-work-icon');
+    const offHoursWorkDesc = document.getElementById('off-hours-work-desc');
+    const offHoursWorkWindow = document.getElementById('off-hours-work-window');
+    const showOffHoursWorkBtn = document.getElementById('show-off-hours-work-btn');
+    const hiddenWorkCountBadge = document.getElementById('hidden-work-count-badge');
+    const hideOffHoursWorkBtn = document.getElementById('hide-off-hours-work-btn');
+    const visibleWorkCountBadge = document.getElementById('visible-work-count-badge');
+    const emptyState = document.getElementById('empty-state');
+    const emptyTitle = document.getElementById('empty-title');
+    const emptySubtitle = document.getElementById('empty-subtitle');
+
+    const prevMonthBtn = document.getElementById('prev-month-btn');
+    const calendarMonthTitle = document.getElementById('calendar-month-title');
+    const nextMonthBtn = document.getElementById('next-month-btn');
+    const todayMonthBtn = document.getElementById('today-month-btn');
+    const calendarImportantOnlyBtn = document.getElementById('calendar-important-only-btn');
+    const monthlySummaryBadges = document.getElementById('monthly-summary-badges');
+    const workWindowBadge = document.getElementById('work-window-badge');
+    const workStartInput = document.getElementById('work-start-input');
+    const workEndInput = document.getElementById('work-end-input');
+    const calendarGrid = document.getElementById('calendar-grid');
+    const calendarSelectedSchedule = document.getElementById('calendar-selected-schedule');
+    const calendarSelectedDateLabel = document.getElementById('calendar-selected-date-label');
+    const calendarSelectedCount = document.getElementById('calendar-selected-count');
+    const calendarDetailList = document.getElementById('calendar-detail-list');
+    const calendarDetailEmpty = document.getElementById('calendar-detail-empty');
+
+    const dayoffPickerModal = document.getElementById('dayoff-picker-modal');
+    const dayoffModalDateLabel = document.getElementById('dayoff-modal-date-label');
+    const dayoffModalButtons = document.querySelectorAll('.modal-dayoff-btn');
+    const clearDayoffModalBtn = document.getElementById('clear-dayoff-modal-btn');
+    const closeDayoffModalBtn = document.getElementById('close-dayoff-modal-btn');
+    const cancelDayoffModalBtn = document.getElementById('cancel-dayoff-modal-btn');
+
+    const footerHint = document.getElementById('footer-hint');
+    const activeCountEl = document.getElementById('active-count');
+    const exportBackupBtn = document.getElementById('export-backup-btn');
+    const importBackupBtn = document.getElementById('import-backup-btn');
+    const importFileInput = document.getElementById('import-file-input');
+
+    const restoreModal = document.getElementById('restore-modal');
+    const restoreModalDesc = document.getElementById('restore-modal-desc');
+    const restoreMergeBtn = document.getElementById('restore-merge-btn');
+    const restoreReplaceBtn = document.getElementById('restore-replace-btn');
+    const restoreCancelBtn = document.getElementById('restore-cancel-btn');
+
+    const contactBookModal = document.getElementById('contact-book-modal');
+    const closeContactBookBtn = document.getElementById('close-contact-book-btn');
+    const nativeDeviceContactsBtn = document.getElementById('native-device-contacts-btn');
+    const contactSearchInput = document.getElementById('contact-search-input');
+    const contactBookList = document.getElementById('contact-book-list');
+    const addContactForm = document.getElementById('add-contact-form');
+    const newContactNameInput = document.getElementById('new-contact-name');
+    const newContactPhoneInput = document.getElementById('new-contact-phone');
+
+    const appointmentAlarmModal = document.getElementById('appointment-alarm-modal');
+    const alarmCountdownBadge = document.getElementById('alarm-countdown-badge');
+    const alarmModalTitle = document.getElementById('alarm-modal-title');
+    const alarmTimeSummary = document.getElementById('alarm-time-summary');
+    const alarmKakaoQuestion = document.getElementById('alarm-kakao-question');
+    const alarmContactChip = document.getElementById('alarm-contact-chip');
+    const alarmKakaoMessage = document.getElementById('alarm-kakao-message');
+    const alarmSendKakaoBtn = document.getElementById('alarm-send-kakao-btn');
+    const alarmGpsStatus = document.getElementById('alarm-gps-status');
+    const alarmLocationLabel = document.getElementById('alarm-location-label');
+    const alarmOpenKakaomapBtn = document.getElementById('alarm-open-kakaomap-btn');
+    const closeAlarmModalBtn = document.getElementById('close-alarm-modal-btn');
+
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+    const toastUndoBtn = document.getElementById('toast-undo-btn');
+
+    /**
+     * 알림 토스트 표시
+     */
+    function showToast(message, canUndo = false) {
+      if (!toast || !toastMessage) return;
+      toastMessage.textContent = message;
+      if (toastUndoBtn) {
+        toastUndoBtn.classList.toggle('hidden', !canUndo);
+      }
+      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3600);
+    }
+
+    /**
+     * 데이터 정규화 및 로컬 스토리지 입출력
+     */
+    function normalizeTodoItem(raw, idx = 0) {
+      const validColors = ['purple', 'rose', 'emerald', 'sky'];
+      const color = validColors.includes(raw && raw.color) ? raw.color : 'purple';
+      const isRoutine = Boolean((raw && raw.isRoutine) || color === 'sky');
+      const isRecurring = isRoutine || Boolean(raw && raw.isRecurring);
+      const routineTarget = [100, 200, 365].includes(Number(raw && raw.routineTarget))
+        ? Number(raw.routineTarget)
+        : 100;
+      const validCycles = ['weekly', 'biweekly', 'monthly'];
+      const routineCycle = validCycles.includes(raw && raw.routineCycle) ? raw.routineCycle : 'weekly';
+      const routineDays = Array.isArray(raw && raw.routineDays) && raw.routineDays.length > 0
+        ? raw.routineDays.map(Number).filter((d) => d >= 0 && d <= 6)
+        : [...ALL_ROUTINE_DAYS];
+
+      const completedDates = {};
+      if (raw && raw.completedDates && typeof raw.completedDates === 'object') {
+        Object.keys(raw.completedDates).forEach((k) => {
+          if (raw.completedDates[k]) completedDates[normalizeDateKey(k)] = true;
+        });
+      }
+
+      return {
+        id: (raw && raw.id) || `${generateId()}_${idx}`,
+        text: String((raw && raw.text) || '').trim(),
+        color,
+        date: normalizeDateKey(raw && raw.date),
+        time: normalizeTimeValue(raw && raw.time),
+        completed: Boolean(raw && raw.completed),
+        important: Boolean(raw && raw.important),
+        order: typeof (raw && raw.order) === 'number' ? raw.order : idx,
+        isRoutine,
+        isRecurring,
+        routineTarget,
+        routineCycle,
+        routineDays: routineDays.length > 0 ? routineDays : [...ALL_ROUTINE_DAYS],
+        completedDates,
+        isAppointment: Boolean(raw && raw.isAppointment && color === 'rose'),
+        contactName: String((raw && raw.contactName) || '').trim(),
+        contactPhone: String((raw && raw.contactPhone) || '').trim(),
+        location: String((raw && raw.location) || '').trim(),
+      };
+    }
+
+    function getDefaultSampleTodos() {
+      const today = getTodayKey();
+      return [
+        normalizeTodoItem({
+          id: 'sample_work_1',
+          text: '주간 업무 회의 및 프로젝트 일정 점검',
+          color: 'purple',
+          date: today,
+          time: '09:30',
+          completed: false,
+          important: true,
+          order: 0,
+        }, 0),
+        normalizeTodoItem({
+          id: 'sample_personal_1',
+          text: '점심 산책 및 독서 30분',
+          color: 'rose',
+          date: today,
+          time: '14:00',
+          completed: false,
+          important: false,
+          order: 1,
+        }, 1),
+        normalizeTodoItem({
+          id: 'sample_home_1',
+          text: '세탁기 돌리기 및 분리수거 정리',
+          color: 'emerald',
+          date: today,
+          time: '19:30',
+          completed: false,
+          important: false,
+          order: 2,
+        }, 2),
+      ];
+    }
+
+    function loadTodos() {
+      try {
+        const raw =
+          localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem(LEGACY_STORAGE_KEY_V2) ||
+          localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            todos = parsed.map((item, idx) => normalizeTodoItem(item, idx)).filter((t) => t.text.length > 0);
+            saveTodos();
+            return;
+          }
+        }
+      } catch (_) {}
+      todos = getDefaultSampleTodos();
+      saveTodos();
+    }
+
+    function saveTodos() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+      } catch (_) {}
+    }
+
+    function loadSavedContacts() {
+      try {
+        const raw = localStorage.getItem(CONTACTS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            savedContacts = parsed;
+            return;
+          }
+        }
+      } catch (_) {}
+      savedContacts = [
+        { name: '김민지', phone: '010-2345-6789' },
+        { name: '이서준', phone: '010-9876-5432' },
+      ];
+      saveContacts();
+    }
+
+    function saveContacts() {
+      try {
+        localStorage.setItem(CONTACTS_STORAGE_KEY, JSON.stringify(savedContacts));
+      } catch (_) {}
+    }
+
+    function upsertSavedContact(name, phone) {
+      const cleanName = String(name || '').trim();
+      const cleanPhone = String(phone || '').trim();
+      if (!cleanName) return;
+      const existingIdx = savedContacts.findIndex((c) => c.name === cleanName);
+      if (existingIdx >= 0) {
+        if (cleanPhone) savedContacts[existingIdx].phone = cleanPhone;
+      } else {
+        savedContacts.unshift({ name: cleanName, phone: cleanPhone });
+      }
+      saveContacts();
+    }
+
+    function loadWorkHours() {
+      try {
+        const raw = localStorage.getItem(WORK_HOURS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && normalizeTimeValue(parsed.start) && normalizeTimeValue(parsed.end)) {
+            workHours = {
+              start: normalizeTimeValue(parsed.start),
+              end: normalizeTimeValue(parsed.end),
+            };
+          }
+        }
+      } catch (_) {}
+      if (workStartInput) workStartInput.value = workHours.start;
+      if (workEndInput) workEndInput.value = workHours.end;
+      updateWorkWindowBadge();
+    }
+
+    function saveWorkHours() {
+      try {
+        localStorage.setItem(WORK_HOURS_STORAGE_KEY, JSON.stringify(workHours));
+      } catch (_) {}
+    }
+
+    function updateWorkWindowBadge() {
+      const startMin = timeToMinutes(workHours.start);
+      const endMin = timeToMinutes(workHours.end);
+      if (startMin === null || endMin === null) return;
+      const displayStart = minutesToTimeStr(startMin - 60);
+      const displayEnd = minutesToTimeStr(endMin + 60);
+      const label = `표시 ${displayStart} ~ ${displayEnd}`;
+      if (workWindowBadge) workWindowBadge.textContent = label;
+      if (offHoursWorkWindow) {
+        offHoursWorkWindow.textContent = `업무 자동 표시 시간: ${displayStart} ~ ${displayEnd} (근무 ${workHours.start}~${workHours.end})`;
+      }
+    }
+
+    function loadDayOffs() {
+      try {
+        const raw = localStorage.getItem(DAY_OFF_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            dayOffMap = parsed;
+          }
+        }
+      } catch (_) {}
+    }
+
+    function saveDayOffs() {
+      try {
+        localStorage.setItem(DAY_OFF_STORAGE_KEY, JSON.stringify(dayOffMap));
+      } catch (_) {}
+    }
+
+    function getDayOffType(dateKey) {
+      const val = dayOffMap[normalizeDateKey(dateKey)];
+      return DAY_STATUS_TYPES[val] ? val : '';
+    }
+
+    function toggleDayOffForDate(dateKey, type) {
+      const normKey = normalizeDateKey(dateKey);
+      if (!DAY_STATUS_TYPES[type]) return;
+      if (dayOffMap[normKey] === type) {
+        delete dayOffMap[normKey];
+        showToast(`${formatKoreanDate(normKey)} 지정이 해제되었습니다.`);
+      } else {
+        dayOffMap[normKey] = type;
+        const meta = DAY_STATUS_TYPES[type];
+        showToast(`${formatKoreanDate(normKey)}에 '${meta.icon} ${meta.label}'이(가) 지정되었습니다.`);
+      }
+      saveDayOffs();
+      showOffHoursWork = false;
+      syncDayOffButtonsUI();
+      renderTodos();
+      renderCalendar();
+    }
+
+    /**
+     * 근무 시간 외 및 휴무일 업무 항목 자동 숨김 여부 판별
+     */
+    function isWithinWorkDisplayWindow() {
+      const startMin = timeToMinutes(workHours.start);
+      const endMin = timeToMinutes(workHours.end);
+      if (startMin === null || endMin === null) return true;
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const winStart = startMin - 60;
+      const winEnd = endMin + 60;
+
+      if (winStart <= winEnd) {
+        return nowMin >= winStart && nowMin <= winEnd;
+      }
+      return nowMin >= winStart || nowMin <= winEnd;
+    }
+
+    function shouldHideWorkTasksOnDate(dateKey) {
+      const dayStatus = getDayOffType(dateKey);
+      if (dayStatus === 'annual' || dayStatus === 'family') {
+        return true;
+      }
+      if (normalizeDateKey(dateKey) === getTodayKey() && !isWithinWorkDisplayWindow()) {
+        return true;
+      }
+      return false;
+    }
+
+    /**
+     * 반복 일정(업무/개인/집안일/루틴) 스케줄 및 연속 달성 일수(Streak) 계산
+     */
+    function isRecurringScheduledOnDate(item, dateKey) {
+      const normDate = normalizeDateKey(dateKey);
+      const startDate = normalizeDateKey(item.date);
+      if (normDate < startDate) return false;
+
+      const targetDt = parseDateKey(normDate);
+      const startDt = parseDateKey(startDate);
+      const weekday = targetDt.getDay();
+      const allowedDays = Array.isArray(item.routineDays) && item.routineDays.length > 0
+        ? item.routineDays
+        : ALL_ROUTINE_DAYS;
+
+      if (!allowedDays.includes(weekday)) return false;
+
+      const cycle = item.routineCycle || 'weekly';
+      if (cycle === 'biweekly') {
+        const startSunday = new Date(startDt);
+        startSunday.setDate(startDt.getDate() - startDt.getDay());
+        const targetSunday = new Date(targetDt);
+        targetSunday.setDate(targetDt.getDate() - targetDt.getDay());
+        const diffWeeks = Math.round((targetSunday - startSunday) / (7 * 24 * 60 * 60 * 1000));
+        return diffWeeks % 2 === 0;
+      }
+      if (cycle === 'monthly') {
+        const weekOfMonthStart = Math.floor((startDt.getDate() - 1) / 7);
+        const weekOfMonthTarget = Math.floor((targetDt.getDate() - 1) / 7);
+        return weekOfMonthStart === weekOfMonthTarget;
+      }
+      return true;
+    }
+
+    function getRoutineStreak(routine, refDateKey = getTodayKey()) {
+      const completedMap = routine.completedDates || {};
+      const startKey = normalizeDateKey(routine.date);
+      let cursor = normalizeDateKey(refDateKey);
+      if (cursor < startKey) cursor = startKey;
+
+      let streak = 0;
+      let safety = 0;
+      while (cursor >= startKey && safety < 1500) {
+        safety += 1;
+        if (isRecurringScheduledOnDate(routine, cursor)) {
+          if (completedMap[cursor]) {
+            streak += 1;
+          } else if (cursor !== normalizeDateKey(refDateKey)) {
+            break;
+          }
+        }
+        cursor = addDaysToDateKey(cursor, -1);
+      }
+      return streak;
+    }
+
+    function upgradeRoutineTarget(routineId, nextTarget) {
+      const item = todos.find((t) => t.id === routineId);
+      if (!item || !item.isRoutine) return;
+      item.routineTarget = nextTarget;
+      saveTodos();
+      renderTodos();
+      showToast(`🎉 축하해요! 루틴 목표가 연속 ${nextTarget}일 도전으로 상향되었습니다!`);
+    }
+
+    /**
+     * 시간순 정렬 및 특정 날짜의 일정 조회
+     */
+    function sortTodosByTime(items) {
+      return [...items].sort((a, b) => {
+        const aHasTime = Boolean(a.time);
+        const bHasTime = Boolean(b.time);
+        if (aHasTime && bHasTime && a.time !== b.time) {
+          return a.time.localeCompare(b.time);
+        }
+        if (aHasTime !== bHasTime) {
+          return aHasTime ? -1 : 1;
+        }
+        return (a.order ?? 0) - (b.order ?? 0);
+      });
+    }
+
+    function getItemsForDate(dateKey) {
+      const normKey = normalizeDateKey(dateKey);
+      const matched = [];
+      todos.forEach((item) => {
+        if (item.isRoutine || item.isRecurring) {
+          if (isRecurringScheduledOnDate(item, normKey)) {
+            matched.push({
+              ...item,
+              completed: Boolean(item.completedDates && item.completedDates[normKey]),
+            });
+          }
+        } else if (item.date === normKey) {
+          matched.push(item);
+        }
+      });
+      return sortTodosByTime(matched);
+    }
+
+    /**
+     * 상단 날짜 및 휴무·교육·출장 단독 배지 동기화
+     */
+    function syncDayOffButtonsUI() {
+      const currentType = getDayOffType(selectedDate);
+      const statusMeta = DAY_STATUS_TYPES[currentType];
+
+      if (listDayoffBadge) {
+        if (statusMeta) {
+          const iconClass = statusMeta.iconGray ? 'grayscale opacity-75' : '';
+          listDayoffBadge.innerHTML = `<span class="${iconClass}">${statusMeta.icon}</span><span>${statusMeta.label}</span>`;
+          listDayoffBadge.className = `inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full border ${statusMeta.listActive}`;
+        } else {
+          listDayoffBadge.textContent = '';
+          listDayoffBadge.className = 'hidden';
+        }
+      }
+
+      const modalType = getDayOffType(dayoffTargetDate);
+      if (dayoffModalDateLabel) {
+        dayoffModalDateLabel.textContent = formatKoreanDate(dayoffTargetDate);
+      }
+      if (clearDayoffModalBtn) {
+        clearDayoffModalBtn.classList.toggle('hidden', !modalType);
+      }
+
+      dayoffModalButtons.forEach((btn) => {
+        const type = btn.dataset.modalDayoff;
+        const meta = DAY_STATUS_TYPES[type];
+        if (!meta) return;
+        const isActive = modalType === type;
+        btn.setAttribute('aria-pressed', String(isActive));
+        btn.className = `modal-dayoff-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-xs border transition-all cursor-pointer ${
+          isActive ? meta.calActive : meta.calInactive
+        }`;
+      });
+    }
+
+    function openDayoffPickerModal(dateKey) {
+      dayoffTargetDate = normalizeDateKey(dateKey);
+      selectedDate = dayoffTargetDate;
+      syncDayOffButtonsUI();
+      if (dayoffPickerModal) {
+        dayoffPickerModal.classList.remove('hidden');
+        dayoffPickerModal.classList.add('flex');
+      }
+    }
+
+    function closeDayoffPickerModal() {
+      if (dayoffPickerModal) {
+        dayoffPickerModal.classList.add('hidden');
+        dayoffPickerModal.classList.remove('flex');
+      }
+    }
+
+    function renderCurrentDate() {
+      if (currentDateEl) {
+        currentDateEl.textContent = formatKoreanDate(selectedDate);
+      }
+      if (jumpTodayListBtn) {
+        jumpTodayListBtn.classList.toggle('hidden', selectedDate === getTodayKey());
+      }
+      syncDayOffButtonsUI();
+    }
+
+    /**
+     * 입력 폼 UI 상태 제어 함수
+     */
+    function setSelectedCategoryColor(color) {
+      selectedColor = PASTEL_THEMES[color] ? color : 'purple';
+      colorButtons.forEach((btn) => {
+        const c = btn.dataset.color;
+        const t = PASTEL_THEMES[c];
+        const isSelected = c === selectedColor;
+        btn.setAttribute('aria-checked', String(isSelected));
+        btn.className = `color-dot inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs transition-all cursor-pointer ${
+          isSelected ? t.selectedBtn : t.unselectedBtn
+        }`;
+      });
+
+      const isRoutine = selectedColor === 'sky';
+      const isPersonal = selectedColor === 'rose';
+
+      if (isRoutine) {
+        if (selectedRoutineDays.length === 0) {
+          selectedRoutineDays = [...ALL_ROUTINE_DAYS];
+        }
+      } else if (selectedRoutineDays.length === ALL_ROUTINE_DAYS.length) {
+        selectedRoutineDays = [];
+      }
+
+      syncRoutineCycleButtons();
+      syncRoutineDayButtons();
+
+      if (routineOptionsBar) {
+        routineOptionsBar.classList.toggle('hidden', !isRoutine);
+        routineOptionsBar.classList.toggle('flex', isRoutine);
+      }
+      if (personalOptionsBar) {
+        personalOptionsBar.classList.toggle('hidden', !isPersonal);
+        personalOptionsBar.classList.toggle('flex', isPersonal);
+      }
+    }
+
+    function setNewTodoImportant(flag) {
+      isNewTodoImportant = Boolean(flag);
+      if (todoImportantBtn) {
+        todoImportantBtn.setAttribute('aria-pressed', String(isNewTodoImportant));
+        todoImportantBtn.className = isNewTodoImportant
+          ? 'shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold bg-amber-100 border border-amber-300 text-amber-800 shadow-2xs transition-all cursor-pointer'
+          : 'shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200/80 text-slate-400 hover:text-amber-500 hover:bg-amber-50/70 transition-all cursor-pointer';
+      }
+      if (todoImportantIcon) {
+        todoImportantIcon.textContent = isNewTodoImportant ? '⭐' : '☆';
+      }
+    }
+
+    function syncTimeClearButton() {
+      if (!clearTimeInputBtn || !todoTimeInput) return;
+      clearTimeInputBtn.classList.toggle('hidden', !todoTimeInput.value);
+    }
+
+    function syncRoutineCycleButtons() {
+      const schedulePalette = {
+        purple: {
+          groupBg: 'bg-slate-100/90 border-slate-200/80',
+          active: 'bg-slate-500 text-white font-bold shadow-2xs',
+          inactive: 'font-medium text-slate-600 hover:bg-slate-200/70',
+        },
+        rose: {
+          groupBg: 'bg-rose-50/70 border-rose-200/70',
+          active: 'bg-rose-300 text-rose-950 font-bold shadow-2xs',
+          inactive: 'font-medium text-rose-700 hover:bg-rose-100/70',
+        },
+        emerald: {
+          groupBg: 'bg-teal-50/70 border-teal-200/70',
+          active: 'bg-teal-400 text-white font-bold shadow-2xs',
+          inactive: 'font-medium text-teal-700 hover:bg-teal-100/70',
+        },
+        sky: {
+          groupBg: 'bg-sky-50/90 border-sky-200/80',
+          active: 'bg-sky-400 text-white font-bold shadow-2xs',
+          inactive: 'font-medium text-sky-700 hover:bg-sky-100/80',
+        },
+      };
+      const pal = schedulePalette[selectedColor] || schedulePalette.sky;
+      const isRepeatActive = selectedColor === 'sky' || selectedRoutineDays.length > 0;
+
+      if (routineCycleGroup) {
+        routineCycleGroup.className = `shrink-0 inline-flex items-center border rounded-lg p-0.5 transition-colors ${pal.groupBg}`;
+      }
+
+      routineCycleButtons.forEach((btn) => {
+        const active = isRepeatActive && btn.dataset.cycle === selectedRoutineCycle;
+        btn.setAttribute('aria-checked', String(active));
+        btn.className = `routine-cycle-btn px-1 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] whitespace-nowrap transition-all cursor-pointer ${
+          active ? pal.active : pal.inactive
+        }`;
+      });
+    }
+
+    function syncRoutineDayButtons() {
+      const dayPalette = {
+        purple: { border: 'border-slate-200/80', active: 'bg-slate-500 text-white font-bold', hover: 'hover:bg-slate-100' },
+        rose: { border: 'border-rose-200/70', active: 'bg-rose-300 text-rose-950 font-bold', hover: 'hover:bg-rose-100' },
+        emerald: { border: 'border-teal-200/70', active: 'bg-teal-400 text-white font-bold', hover: 'hover:bg-teal-100' },
+        sky: { border: 'border-sky-200/80', active: 'bg-sky-400 text-white font-bold', hover: 'hover:bg-sky-100' },
+      };
+      const pal = dayPalette[selectedColor] || dayPalette.sky;
+
+      if (routineDaysGroup) {
+        routineDaysGroup.className = `shrink-0 inline-flex items-center gap-[1px] sm:gap-0.5 bg-white/95 border rounded-lg px-1 py-0.5 transition-colors ${pal.border}`;
+      }
+
+      routineDayButtons.forEach((btn) => {
+        const dayNum = Number(btn.dataset.day);
+        const active = selectedRoutineDays.includes(dayNum);
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? `routine-day-btn w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[9px] sm:text-[10px] transition-all cursor-pointer ${pal.active}`
+          : `routine-day-btn w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[9px] sm:text-[10px] font-medium bg-slate-100 text-slate-400 transition-all cursor-pointer ${pal.hover}`;
+      });
+    }
+
+    function setPersonalAppointmentMode(isAppt) {
+      isAppointmentMode = Boolean(isAppt);
+      if (personalTypeGeneralBtn) {
+        personalTypeGeneralBtn.className = !isAppointmentMode
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-400 text-white shadow-2xs transition-all cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-700 hover:bg-rose-50 transition-all cursor-pointer';
+      }
+      if (personalTypeAppointmentBtn) {
+        personalTypeAppointmentBtn.className = isAppointmentMode
+          ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-400 text-white shadow-2xs transition-all cursor-pointer'
+          : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-700 hover:bg-rose-50 transition-all cursor-pointer';
+      }
+      if (appointmentFields) {
+        appointmentFields.classList.toggle('hidden', !isAppointmentMode);
+        appointmentFields.classList.toggle('flex', isAppointmentMode);
+      }
+    }
+
+    /**
+     * 주기적으로 작성하는 할 일 미리보기 및 자동 선택
+     */
+    function getFrequentTaskSuggestions(keyword = '') {
+      const q = keyword.trim().toLowerCase();
+      const map = new Map();
+
+      todos.forEach((item) => {
+        const key = `${item.color}::${item.text.toLowerCase()}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            text: item.text,
+            color: item.color,
+            time: item.time || '',
+            important: Boolean(item.important),
+            count: 1,
+          });
+        } else {
+          const prev = map.get(key);
+          prev.count += 1;
+          if (!prev.time && item.time) prev.time = item.time;
+        }
+      });
+
+      const defaultPresets = [
+        { text: '주간 업무 보고서 정리', color: 'purple', time: '10:00', important: false, count: 0 },
+        { text: '이메일 및 메신저 확인', color: 'purple', time: '09:00', important: false, count: 0 },
+        { text: '물 2L 마시기 & 스트레칭', color: 'sky', time: '08:30', important: false, count: 0 },
+        { text: '장보기 및 냉장고 정리', color: 'emerald', time: '18:30', important: false, count: 0 },
+      ];
+
+      defaultPresets.forEach((preset) => {
+        const key = `${preset.color}::${preset.text.toLowerCase()}`;
+        if (!map.has(key)) {
+          map.set(key, preset);
+        }
+      });
+
+      return Array.from(map.values())
+        .filter((s) => !q || s.text.toLowerCase().includes(q))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 6);
+    }
+
+    function renderFrequentPreview() {
+      if (!frequentPreviewPanel || !frequentPreviewList) return;
+      const keyword = todoInput ? todoInput.value : '';
+      const suggestions = getFrequentTaskSuggestions(keyword);
+
+      if (suggestions.length === 0) {
+        frequentPreviewPanel.classList.add('hidden');
+        frequentPreviewPanel.classList.remove('flex');
+        return;
+      }
+
+      if (frequentPreviewTitle) {
+        frequentPreviewTitle.textContent = keyword.trim()
+          ? `'${keyword.trim()}' 관련 추천 일정 미리보기`
+          : '주기적으로 작성하는 할 일 미리보기 (누르면 자동 선택)';
+      }
+
+      frequentPreviewList.innerHTML = '';
+      suggestions.forEach((sug) => {
+        const theme = PASTEL_THEMES[sug.color] || PASTEL_THEMES.purple;
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-sky-50/80 transition-colors';
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'flex-1 min-w-0 flex items-center gap-1.5 text-left cursor-pointer';
+        selectBtn.innerHTML = `
+          <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${theme.badge}">${theme.label}</span>
+          <span class="truncate text-xs font-medium text-slate-700">${escapeHtml(sug.text)}</span>
+          ${sug.time ? `<span class="shrink-0 text-[10px] font-semibold text-sky-600">${formatKoreanTime(sug.time)}</span>` : ''}
+        `;
+        selectBtn.addEventListener('click', () => {
+          if (todoInput) todoInput.value = sug.text;
+          setSelectedCategoryColor(sug.color);
+          if (todoTimeInput) {
+            todoTimeInput.value = sug.time || '';
+            syncTimeClearButton();
+          }
+          setNewTodoImportant(sug.important);
+          frequentPreviewPanel.classList.add('hidden');
+          frequentPreviewPanel.classList.remove('flex');
+          if (todoInput) todoInput.focus();
+        });
+
+        const quickAddBtn = document.createElement('button');
+        quickAddBtn.type = 'button';
+        quickAddBtn.className = 'shrink-0 text-[10px] font-bold px-2 py-1 rounded-md bg-sky-100 hover:bg-sky-200 text-sky-800 transition-colors cursor-pointer';
+        quickAddBtn.textContent = '+ 바로 추가';
+        quickAddBtn.addEventListener('click', () => {
+          addTodoItem({
+            text: sug.text,
+            color: sug.color,
+            date: selectedDate,
+            time: sug.time,
+            important: sug.important,
+            routineCycle: selectedRoutineCycle,
+            routineDays: selectedRoutineDays,
+          });
+          frequentPreviewPanel.classList.add('hidden');
+          frequentPreviewPanel.classList.remove('flex');
+        });
+
+        li.appendChild(selectBtn);
+        li.appendChild(quickAddBtn);
+        frequentPreviewList.appendChild(li);
+      });
+
+      frequentPreviewPanel.classList.remove('hidden');
+      frequentPreviewPanel.classList.add('flex');
+    }
+
+    /**
+     * 할 일 추가 / 완료 / 중요 / 시간 수정 / 삭제 / 순서 이동
+     */
+    function addTodoItem(payload) {
+      const cleanText = String(payload.text || '').trim();
+      if (!cleanText) {
+        showToast('할 일 내용을 입력해주세요.');
+        return false;
+      }
+
+      const color = PASTEL_THEMES[payload.color] ? payload.color : 'purple';
+      const isRoutine = color === 'sky';
+      const hasRepeatDays = Array.isArray(payload.routineDays) && payload.routineDays.length > 0;
+      const isRecurring = isRoutine || hasRepeatDays;
+      const dateKey = normalizeDateKey(payload.date || selectedDate);
+      const timeVal = normalizeTimeValue(payload.time);
+      const isAppt = Boolean(payload.isAppointment && color === 'rose');
+
+      if (isAppt && payload.contactName) {
+        upsertSavedContact(payload.contactName, payload.contactPhone);
+      }
+
+      const newItem = normalizeTodoItem({
+        id: generateId(),
+        text: cleanText,
+        color,
+        date: dateKey,
+        time: timeVal,
+        completed: false,
+        important: Boolean(payload.important),
+        order: todos.length,
+        isRoutine,
+        isRecurring,
+        routineTarget: 100,
+        routineCycle: payload.routineCycle || 'weekly',
+        routineDays: payload.routineDays || [...ALL_ROUTINE_DAYS],
+        completedDates: {},
+        isAppointment: isAppt,
+        contactName: isAppt ? payload.contactName : '',
+        contactPhone: isAppt ? payload.contactPhone : '',
+        location: isAppt ? payload.location : '',
+      }, todos.length);
+
+      todos.push(newItem);
+      saveTodos();
+
+      if (!isRecurring && dateKey !== selectedDate) {
+        selectedDate = dateKey;
+      }
+
+      renderCurrentDate();
+      renderTodos();
+      renderCalendar();
+      checkAppointmentAlarms();
+      if (isRoutine) {
+        showToast('🔥 새로운 100일 도전 루틴이 등록되었습니다!');
+      } else if (isRecurring) {
+        showToast('🔁 반복 일정이 등록되었습니다!');
+      } else {
+        showToast('새 할 일이 추가되었습니다.');
+      }
+      return true;
+    }
+
+    function toggleTodoCompleted(id, dateKey = selectedDate) {
+      const item = todos.find((t) => t.id === id);
+      if (!item) return;
+
+      if (item.isRoutine || item.isRecurring) {
+        const normKey = normalizeDateKey(dateKey);
+        if (!item.completedDates) item.completedDates = {};
+        if (item.completedDates[normKey]) {
+          delete item.completedDates[normKey];
+        } else {
+          item.completedDates[normKey] = true;
+          if (item.isRoutine) {
+            const streak = getRoutineStreak(item, normKey);
+            if (streak === 100 || streak === 200 || streak === 365) {
+              showToast(`🏅 대단해요! '${item.text}' 루틴 연속 ${streak}일을 달성했습니다!`);
+            }
+          }
+        }
+      } else {
+        item.completed = !item.completed;
+      }
+
+      saveTodos();
+      renderTodos();
+      renderCalendar();
+      renderWidgetView();
+    }
+
+    function toggleTodoImportant(id) {
+      const item = todos.find((t) => t.id === id);
+      if (!item) return;
+      item.important = !item.important;
+      saveTodos();
+      renderTodos();
+      renderCalendar();
+    }
+
+    function updateTodoTime(id, newTime) {
+      const item = todos.find((t) => t.id === id);
+      if (!item) return;
+      item.time = normalizeTimeValue(newTime);
+      saveTodos();
+      renderTodos();
+      renderCalendar();
+      checkAppointmentAlarms();
+    }
+
+    function deleteTodoItem(id) {
+      const idx = todos.findIndex((t) => t.id === id);
+      if (idx === -1) return;
+      const [removed] = todos.splice(idx, 1);
+      lastDeletedItem = { item: removed, index: idx };
+      saveTodos();
+      renderTodos();
+      renderCalendar();
+      showToast('할 일이 삭제되었습니다.', true);
+    }
+
+    function moveTodoOrder(id, direction) {
+      const dateItems = getItemsForDate(selectedDate);
+      const pos = dateItems.findIndex((t) => t.id === id);
+      if (pos === -1) return;
+      const targetPos = direction === 'up' ? pos - 1 : pos + 1;
+      if (targetPos < 0 || targetPos >= dateItems.length) return;
+
+      const currentItem = todos.find((t) => t.id === dateItems[pos].id);
+      const swapItem = todos.find((t) => t.id === dateItems[targetPos].id);
+      if (!currentItem || !swapItem) return;
+
+      const tempOrder = currentItem.order ?? pos;
+      currentItem.order = swapItem.order ?? targetPos;
+      swapItem.order = tempOrder;
+      if (currentItem.order === swapItem.order) {
+        currentItem.order = direction === 'up' ? targetPos - 0.5 : targetPos + 0.5;
+      }
+
+      saveTodos();
+      renderTodos();
+    }
+
+    function reorderTodosByDrag(sourceId, targetId) {
+      if (!sourceId || !targetId || sourceId === targetId) return;
+      const dateItems = getItemsForDate(selectedDate);
+      const fromIdx = dateItems.findIndex((t) => t.id === sourceId);
+      const toIdx = dateItems.findIndex((t) => t.id === targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+
+      const reordered = [...dateItems];
+      const [moved] = reordered.splice(fromIdx, 1);
+      reordered.splice(toIdx, 0, moved);
+
+      reordered.forEach((entry, i) => {
+        const orig = todos.find((t) => t.id === entry.id);
+        if (orig) orig.order = i;
+      });
+
+      saveTodos();
+      renderTodos();
+    }
+
+    /**
+     * 할 일 목록 렌더링 (슬림 시간표 컬럼, 상단 중요 ⭐ 기호, 한 줄 일정 표시, 근무 시간 외 업무 숨김/보기 포함)
+     */
+    function renderTodos() {
+      if (!todoList) return;
+      const allDateItems = getItemsForDate(selectedDate);
+
+      const totalCount = allDateItems.length;
+      const completedCount = allDateItems.filter((t) => t.completed).length;
+      const activeCount = totalCount - completedCount;
+
+      if (progressBadge) {
+        progressBadge.textContent = `${completedCount} / ${totalCount} 완료`;
+      }
+      if (progressBar) {
+        const pct = totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
+        progressBar.style.width = `${pct}%`;
+      }
+      if (activeCountEl) {
+        activeCountEl.textContent = `남은 일 ${activeCount}개`;
+      }
+      if (clearCompletedBtn) {
+        const hasDeletableCompleted = allDateItems.some((t) => !t.isRoutine && !t.isRecurring && t.completed);
+        clearCompletedBtn.classList.toggle('hidden', !hasDeletableCompleted);
+      }
+
+      const hideWorkByDefault = shouldHideWorkTasksOnDate(selectedDate);
+      const workItemsToday = allDateItems.filter((t) => t.color === 'purple');
+      const isWorkCurrentlyHidden =
+        hideWorkByDefault && !showOffHoursWork && currentCategoryFilter !== 'purple';
+
+      if (offHoursWorkBanner) {
+        if (hideWorkByDefault && workItemsToday.length > 0) {
+          offHoursWorkBanner.classList.remove('hidden');
+          offHoursWorkBanner.classList.add('flex');
+          const dayStatus = getDayOffType(selectedDate);
+          if (offHoursWorkIcon) {
+            offHoursWorkIcon.textContent = dayStatus === 'annual' ? '🌴' : dayStatus === 'family' ? '🏡' : '🌙';
+          }
+          if (offHoursWorkDesc) {
+            if (isWorkCurrentlyHidden) {
+              offHoursWorkDesc.textContent =
+                dayStatus === 'annual'
+                  ? '연차일에는 업무 항목이 숨겨져 있어요'
+                  : dayStatus === 'family'
+                    ? '패밀리데이에는 업무 항목이 숨겨져 있어요'
+                    : '근무 시간 외에는 업무 항목이 숨겨져 있어요';
+            } else {
+              offHoursWorkDesc.textContent = '워라벨도 챙기는거 잊지말기! 🌿 (업무 항목 표시 중)';
+            }
+          }
+          if (showOffHoursWorkBtn && hideOffHoursWorkBtn) {
+            showOffHoursWorkBtn.classList.toggle('hidden', !isWorkCurrentlyHidden);
+            hideOffHoursWorkBtn.classList.toggle('hidden', isWorkCurrentlyHidden);
+          }
+          if (hiddenWorkCountBadge) hiddenWorkCountBadge.textContent = String(workItemsToday.length);
+          if (visibleWorkCountBadge) visibleWorkCountBadge.textContent = String(workItemsToday.length);
+        } else {
+          offHoursWorkBanner.classList.add('hidden');
+          offHoursWorkBanner.classList.remove('flex');
+        }
+      }
+
+      const filtered = allDateItems.filter((item) => {
+        if (isWorkCurrentlyHidden && item.color === 'purple') return false;
+        if (currentFilter === 'active' && item.completed) return false;
+        if (currentFilter === 'completed' && !item.completed) return false;
+        if (currentCategoryFilter !== 'all' && item.color !== currentCategoryFilter) return false;
+        if (listImportantOnly && !item.important) return false;
+        return true;
+      });
+
+      todoList.innerHTML = '';
+
+      if (filtered.length === 0) {
+        if (emptyState) {
+          emptyState.classList.remove('hidden');
+          emptyState.classList.add('flex');
+        }
+        if (emptyTitle && emptySubtitle) {
+          if (isWorkCurrentlyHidden && workItemsToday.length > 0 && allDateItems.length === workItemsToday.length) {
+            emptyTitle.textContent = '지금은 편안한 휴식 시간이에요 🌿';
+            emptySubtitle.textContent = '업무 일정을 확인하려면 아래 [업무 항목도 보기]를 눌러주세요.';
+          } else {
+            emptyTitle.textContent = '표시할 할 일이 없어요';
+            emptySubtitle.textContent = '위 입력창에 이 날 하고 싶은 일과 시간을 적어보세요.';
+          }
+        }
+        return;
+      }
+
+      if (emptyState) {
+        emptyState.classList.add('hidden');
+        emptyState.classList.remove('flex');
+      }
+
+      const cycleLabels = { weekly: '매주', biweekly: '격주', monthly: '매달' };
+
+      filtered.forEach((item, index) => {
+        const theme = PASTEL_THEMES[item.color] || PASTEL_THEMES.purple;
+        const li = document.createElement('li');
+        li.draggable = true;
+        li.dataset.id = item.id;
+        li.className = `group flex items-stretch rounded-2xl border transition-all duration-200 overflow-hidden ${theme.cardBg} ${
+          item.completed ? 'opacity-70' : 'shadow-2xs'
+        }`;
+
+        li.addEventListener('dragstart', () => {
+          draggedTodoId = item.id;
+          li.classList.add('opacity-50');
+        });
+        li.addEventListener('dragend', () => {
+          draggedTodoId = null;
+          li.classList.remove('opacity-50');
+        });
+        li.addEventListener('dragover', (e) => {
+          e.preventDefault();
+        });
+        li.addEventListener('drop', (e) => {
+          e.preventDefault();
+          if (draggedTodoId && draggedTodoId !== item.id) {
+            reorderTodosByDrag(draggedTodoId, item.id);
+          }
+        });
+
+        // 1. 맨 왼쪽 슬림 시간표 컬럼 (내용 가로폭 최대 확보)
+        const timeCol = document.createElement('div');
+        timeCol.className =
+          'w-12 sm:w-14 shrink-0 flex flex-col items-center justify-center px-1 py-2 bg-white/80 border-r border-slate-200/70 text-center relative';
+
+        const timeDisplayBtn = document.createElement('button');
+        timeDisplayBtn.type = 'button';
+        timeDisplayBtn.title = '클릭하여 시간 변경';
+        timeDisplayBtn.className = 'flex flex-col items-center justify-center w-full cursor-pointer hover:text-sky-700 transition-colors';
+
+        if (item.time) {
+          const [hStr, mStr] = item.time.split(':');
+          const h = Number(hStr);
+          const ampm = h < 12 ? '오전' : '오후';
+          const dispH = h === 0 ? 12 : h > 12 ? h - 12 : h;
+          timeDisplayBtn.innerHTML = `
+            <span class="text-[9px] font-semibold text-sky-500 leading-none">${ampm}</span>
+            <span class="text-[11px] sm:text-xs font-bold text-slate-700 tracking-tight mt-0.5">${String(dispH).padStart(2, '0')}:${mStr}</span>
+          `;
+        } else {
+          timeDisplayBtn.innerHTML = `
+            <span class="text-[9px] font-medium text-slate-400 leading-tight">시간</span>
+            <span class="text-[10px] text-sky-500 font-semibold leading-tight">+설정</span>
+          `;
+        }
+
+        const inlineTimeInput = document.createElement('input');
+        inlineTimeInput.type = 'time';
+        inlineTimeInput.value = item.time || '';
+        inlineTimeInput.ariaLabel = `${item.text} 시간 변경`;
+        inlineTimeInput.className = 'absolute inset-0 opacity-0 w-full h-full cursor-pointer';
+        inlineTimeInput.addEventListener('change', (e) => {
+          updateTodoTime(item.id, e.target.value);
+        });
+
+        timeCol.appendChild(timeDisplayBtn);
+        timeCol.appendChild(inlineTimeInput);
+
+        // 2. 중앙 본문 영역
+        const bodyWrap = document.createElement('div');
+        bodyWrap.className = 'flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-2.5';
+
+        const dragHandle = document.createElement('span');
+        dragHandle.className = 'text-slate-300 hover:text-slate-500 cursor-grab active:cursor-grabbing select-none text-[11px] shrink-0';
+        dragHandle.title = '드래그하여 순서 이동';
+        dragHandle.textContent = '⋮⋮';
+
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.setAttribute('aria-label', item.completed ? '완료 취소' : '완료 표시');
+        checkBtn.className = `w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+          item.completed ? `${theme.checkBg} text-white` : `bg-white ${theme.checkBorder}`
+        }`;
+        checkBtn.innerHTML = item.completed
+          ? `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>`
+          : '';
+        checkBtn.addEventListener('click', () => toggleTodoCompleted(item.id, selectedDate));
+
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'flex-1 min-w-0';
+
+        // 상단 메타 행: 카테고리 배지 + 중요 별표 버튼 + 반복/루틴/약속 배지
+        const metaRow = document.createElement('div');
+        metaRow.className = 'flex flex-wrap items-center gap-1 mb-0.5';
+
+        const catBadge = document.createElement('span');
+        catBadge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${theme.badge}`;
+        catBadge.textContent = theme.label;
+        metaRow.appendChild(catBadge);
+
+        // 중요도 별표 표시를 상단 카테고리 옆으로 배치
+        const starBtn = document.createElement('button');
+        starBtn.type = 'button';
+        starBtn.title = item.important ? '중요 해제' : '중요 표시';
+        starBtn.ariaLabel = item.important ? '중요 해제' : '중요 표시';
+        starBtn.className = `inline-flex items-center justify-center px-1.5 py-0.2 rounded-full text-xs leading-none transition-colors cursor-pointer ${
+          item.important
+            ? 'bg-amber-100/90 text-amber-500 border border-amber-200/80'
+            : 'bg-white/70 text-slate-300 hover:text-amber-400 border border-slate-200/60'
+        }`;
+        starBtn.textContent = item.important ? '⭐' : '☆';
+        starBtn.addEventListener('click', () => toggleTodoImportant(item.id));
+        metaRow.appendChild(starBtn);
+
+        if (item.isRoutine || item.isRecurring) {
+          const daysText = (item.routineDays || ALL_ROUTINE_DAYS)
+            .slice()
+            .sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b))
+            .map((d) => WEEKDAY_NAMES_KO[d])
+            .join('·');
+
+          const cycleBadge = document.createElement('span');
+          cycleBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-slate-600 border border-slate-200/80';
+          cycleBadge.textContent = `🔁 ${cycleLabels[item.routineCycle] || '매주'} · ${daysText}`;
+          metaRow.appendChild(cycleBadge);
+        }
+
+        if (item.isRoutine) {
+          const streak = getRoutineStreak(item, selectedDate);
+          const target = item.routineTarget || 100;
+
+          const streakBadge = document.createElement('span');
+          streakBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+          streakBadge.textContent = `🔥 연속 ${streak}일 / ${target}일`;
+          metaRow.appendChild(streakBadge);
+        }
+
+        if (item.isAppointment) {
+          const apptBadge = document.createElement('span');
+          apptBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-200/80 text-rose-900';
+          apptBadge.textContent = '🤝 약속';
+          metaRow.appendChild(apptBadge);
+        }
+
+        contentDiv.appendChild(metaRow);
+
+        // 일정 제목 (한 줄로 깔끔하게 표시)
+        const titleEl = document.createElement('p');
+        titleEl.title = item.text;
+        titleEl.className = `text-xs sm:text-sm font-medium truncate cursor-pointer ${
+          item.completed ? 'line-through text-slate-400' : 'text-slate-700'
+        }`;
+        titleEl.textContent = item.text;
+        titleEl.addEventListener('click', () => toggleTodoCompleted(item.id, selectedDate));
+        contentDiv.appendChild(titleEl);
+
+        if (item.isRoutine) {
+          const streak = getRoutineStreak(item, selectedDate);
+          const target = item.routineTarget || 100;
+          const pct = Math.min(100, Math.round((streak / target) * 100));
+
+          const routineBarWrap = document.createElement('div');
+          routineBarWrap.className = 'mt-1.5 flex flex-col gap-1';
+          routineBarWrap.innerHTML = `
+            <div class="w-full h-1.5 bg-sky-100 rounded-full overflow-hidden">
+              <div class="h-full bg-sky-400 rounded-full transition-all" style="width: ${pct}%"></div>
+            </div>
+          `;
+
+          if (target === 100 && streak >= 100) {
+            const up200Btn = document.createElement('button');
+            up200Btn.type = 'button';
+            up200Btn.className =
+              'self-start mt-0.5 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-600 text-white shadow-2xs transition-all cursor-pointer';
+            up200Btn.textContent = '🎉 100일 달성! 200일 선택 →';
+            up200Btn.addEventListener('click', () => upgradeRoutineTarget(item.id, 200));
+            routineBarWrap.appendChild(up200Btn);
+          } else if (target === 200 && streak >= 200) {
+            const up365Btn = document.createElement('button');
+            up365Btn.type = 'button';
+            up365Btn.className =
+              'self-start mt-0.5 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-600 text-white shadow-2xs transition-all cursor-pointer';
+            up365Btn.textContent = '🎉 200일 달성! 365일 선택 →';
+            up365Btn.addEventListener('click', () => upgradeRoutineTarget(item.id, 365));
+            routineBarWrap.appendChild(up365Btn);
+          }
+
+          contentDiv.appendChild(routineBarWrap);
+        }
+
+        if (item.isAppointment) {
+          const apptInfoRow = document.createElement('div');
+          apptInfoRow.className = 'mt-1 flex flex-wrap items-center gap-1 text-[10px] text-rose-800';
+
+          if (item.contactName) {
+            const cSpan = document.createElement('span');
+            cSpan.className = 'px-1.5 py-0.5 rounded-md bg-white/90 border border-rose-200/70 font-medium';
+            cSpan.textContent = `👤 ${item.contactName}${item.contactPhone ? ` (${item.contactPhone})` : ''}`;
+            apptInfoRow.appendChild(cSpan);
+          }
+
+          if (item.location) {
+            const locSpan = document.createElement('span');
+            locSpan.className = 'px-1.5 py-0.5 rounded-md bg-white/90 border border-rose-200/70 font-medium';
+            locSpan.textContent = `📍 ${item.location}`;
+            apptInfoRow.appendChild(locSpan);
+          }
+
+          const testAlarmBtn = document.createElement('button');
+          testAlarmBtn.type = 'button';
+          testAlarmBtn.className =
+            'px-1.5 py-0.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold transition-colors cursor-pointer';
+          testAlarmBtn.textContent = '🔔 30분 전 알람';
+          testAlarmBtn.addEventListener('click', () => openAppointmentAlarmModal(item, true));
+          apptInfoRow.appendChild(testAlarmBtn);
+
+          contentDiv.appendChild(apptInfoRow);
+        }
+
+        bodyWrap.appendChild(dragHandle);
+        bodyWrap.appendChild(checkBtn);
+        bodyWrap.appendChild(contentDiv);
+
+        // 3. 우측 액션 버튼 영역 (위/아래 이동 및 삭제)
+        const actionsWrap = document.createElement('div');
+        actionsWrap.className = 'flex items-center gap-0.5 pr-1.5 shrink-0';
+
+        const moveBtns = document.createElement('div');
+        moveBtns.className = 'flex flex-col';
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.title = '위로 이동';
+        upBtn.ariaLabel = '위로 이동';
+        upBtn.disabled = index === 0;
+        upBtn.className = 'p-0.5 text-slate-400 hover:text-sky-600 disabled:opacity-25 cursor-pointer';
+        upBtn.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" /></svg>`;
+        upBtn.addEventListener('click', () => moveTodoOrder(item.id, 'up'));
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.title = '아래로 이동';
+        downBtn.ariaLabel = '아래로 이동';
+        downBtn.disabled = index === filtered.length - 1;
+        downBtn.className = 'p-0.5 text-slate-400 hover:text-sky-600 disabled:opacity-25 cursor-pointer';
+        downBtn.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>`;
+        downBtn.addEventListener('click', () => moveTodoOrder(item.id, 'down'));
+
+        moveBtns.appendChild(upBtn);
+        moveBtns.appendChild(downBtn);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = '삭제';
+        delBtn.ariaLabel = '할 일 삭제';
+        delBtn.className = 'p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer';
+        delBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
+        delBtn.addEventListener('click', () => deleteTodoItem(item.id));
+
+        actionsWrap.appendChild(moveBtns);
+        actionsWrap.appendChild(delBtn);
+
+        li.appendChild(timeCol);
+        li.appendChild(bodyWrap);
+        li.appendChild(actionsWrap);
+        todoList.appendChild(li);
+      });
+    }
+
+    /**
+     * 화면 전환 (할 일 목록 <-> 월별 달력 <-> 위젯 컴팩트 뷰) 및 월별 달력 렌더링
+     */
+    function switchTab(tab) {
+      activeTab = tab === 'calendar' ? 'calendar' : tab === 'widget' ? 'widget' : 'list';
+      const isList = activeTab === 'list';
+      const isCalendar = activeTab === 'calendar';
+      const isWidget = activeTab === 'widget';
+
+      if (listView) listView.classList.toggle('hidden', !isList);
+      if (calendarView) calendarView.classList.toggle('hidden', !isCalendar);
+      if (widgetView) widgetView.classList.toggle('hidden', !isWidget);
+
+      if (tabListBtn) {
+        tabListBtn.setAttribute('aria-selected', String(isList));
+        tabListBtn.className = isList
+          ? 'view-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-sky-700 shadow-xs transition-all cursor-pointer'
+          : 'view-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-500 hover:text-sky-700 transition-all cursor-pointer';
+      }
+      if (tabCalendarBtn) {
+        tabCalendarBtn.setAttribute('aria-selected', String(isCalendar));
+        tabCalendarBtn.className = isCalendar
+          ? 'view-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-sky-700 shadow-xs transition-all cursor-pointer'
+          : 'view-tab-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-500 hover:text-sky-700 transition-all cursor-pointer';
+      }
+
+      if (isList) {
+        renderCurrentDate();
+        renderTodos();
+      } else if (isCalendar) {
+        const dt = parseDateKey(selectedDate);
+        calendarYear = dt.getFullYear();
+        calendarMonth = dt.getMonth();
+        renderCalendar();
+      } else if (isWidget) {
+        renderWidgetView();
+      }
+    }
+
+    /**
+     * 월별 달력 일자별 칸 너비에 맞춘 업무/개인 배지 글자 크기 자동 조정
+     */
+    function autoFitCalendarBadges() {
+      if (!calendarGrid || calendarView.classList.contains('hidden')) return;
+      const badges = calendarGrid.querySelectorAll('.cal-fit-badge');
+      badges.forEach((badge) => {
+        badge.style.fontSize = '';
+        const parent = badge.parentElement;
+        if (!parent) return;
+        const availableWidth = parent.clientWidth;
+        if (availableWidth <= 0) return;
+
+        let fontSize = parseFloat(window.getComputedStyle(badge).fontSize) || 10;
+        const minFontSize = 6.5;
+        while (badge.scrollWidth > availableWidth && fontSize > minFontSize) {
+          fontSize = Math.max(minFontSize, fontSize - 0.5);
+          badge.style.fontSize = `${fontSize}px`;
+        }
+      });
+    }
+
+    /**
+     * 월별 달력 그리드 렌더링 (칸 높이 확대, 한 번 탭 일정 선택, 두 번 탭 할 일 목록 이동, 길게 누르기 휴무/교육 지정)
+     */
+    function renderCalendar() {
+      if (!calendarGrid) return;
+
+      if (calendarMonthTitle) {
+        calendarMonthTitle.textContent = `${calendarYear}년 ${calendarMonth + 1}월`;
+      }
+
+      if (calendarImportantOnlyBtn) {
+        calendarImportantOnlyBtn.setAttribute('aria-pressed', String(calendarImportantOnly));
+        calendarImportantOnlyBtn.className = calendarImportantOnly
+          ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-200 text-amber-950 border border-amber-300 shadow-2xs transition-all cursor-pointer'
+          : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white hover:bg-amber-50 text-amber-700 border border-amber-200/80 transition-all cursor-pointer';
+      }
+
+      const firstDay = new Date(calendarYear, calendarMonth, 1);
+      const startWeekday = firstDay.getDay();
+      const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+      const todayKey = getTodayKey();
+
+      const uniqueMonthlySets = {
+        purple: new Set(),
+        rose: new Set(),
+        emerald: new Set(),
+        sky: new Set(),
+      };
+
+      calendarGrid.innerHTML = '';
+
+      for (let i = 0; i < startWeekday; i += 1) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'min-h-[96px] sm:min-h-[112px] rounded-2xl bg-slate-50/40';
+        calendarGrid.appendChild(emptyCell);
+      }
+
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const mStr = String(calendarMonth + 1).padStart(2, '0');
+        const dStr = String(day).padStart(2, '0');
+        const dateKey = `${calendarYear}-${mStr}-${dStr}`;
+
+        let dayItems = getItemsForDate(dateKey);
+        if (calendarImportantOnly) {
+          dayItems = dayItems.filter((item) => item.important);
+        }
+
+        const counts = { purple: 0, rose: 0, emerald: 0, sky: 0 };
+        dayItems.forEach((item) => {
+          if (counts[item.color] !== undefined) {
+            counts[item.color] += 1;
+            const dedupeKey = (item.isRoutine || item.isRecurring)
+              ? `recurring:${item.id}`
+              : `task:${item.text.trim().toLowerCase()}`;
+            uniqueMonthlySets[item.color].add(dedupeKey);
+          }
+        });
+
+        const isSelected = dateKey === selectedDate;
+        const isToday = dateKey === todayKey;
+        const dayOff = getDayOffType(dateKey);
+        const weekday = (startWeekday + day - 1) % 7;
+
+        const cellBtn = document.createElement('button');
+        cellBtn.type = 'button';
+        cellBtn.className = `min-h-[96px] sm:min-h-[112px] rounded-2xl p-1 sm:p-1.5 flex flex-col items-stretch justify-start text-left border transition-all select-none cursor-pointer overflow-hidden ${
+          isSelected
+            ? 'bg-sky-100/85 border-sky-400 ring-2 ring-sky-200 shadow-xs'
+            : isToday
+              ? 'bg-slate-100/80 border-sky-300 hover:border-sky-400'
+              : 'bg-white/95 border-slate-100 hover:border-sky-200 hover:bg-sky-50/40'
+        }`;
+
+        const topLine = document.createElement('div');
+        topLine.className = 'flex items-center justify-between gap-0.5 mb-1';
+
+        const numSpan = document.createElement('span');
+        numSpan.className = `text-xs sm:text-sm font-bold ${
+          weekday === 0 ? 'text-rose-500' : weekday === 6 ? 'text-sky-500' : 'text-slate-700'
+        }`;
+        numSpan.textContent = String(day);
+        topLine.appendChild(numSpan);
+
+        cellBtn.appendChild(topLine);
+
+        const badgesWrap = document.createElement('div');
+        badgesWrap.className = 'flex flex-col gap-0.5 w-full min-w-0';
+
+        const dayStatusMeta = DAY_STATUS_TYPES[dayOff];
+        if (dayStatusMeta) {
+          const offBadge = document.createElement('span');
+          offBadge.className = `cal-fit-badge block whitespace-nowrap text-[10px] sm:text-[11px] font-bold px-1 py-0.5 rounded-md ${dayStatusMeta.calBadge}`;
+          offBadge.textContent = dayStatusMeta.label;
+          badgesWrap.appendChild(offBadge);
+        }
+
+        ['purple', 'rose', 'emerald', 'sky'].forEach((catKey) => {
+          const cnt = counts[catKey];
+          if (cnt > 0) {
+            const theme = PASTEL_THEMES[catKey];
+            const b = document.createElement('span');
+            b.className = `cal-fit-badge block whitespace-nowrap text-[10px] sm:text-[11px] font-semibold px-1 py-0.5 rounded-md ${theme.calBadge}`;
+            b.textContent = `${theme.label} ${cnt}`;
+            badgesWrap.appendChild(b);
+          }
+        });
+
+        cellBtn.appendChild(badgesWrap);
+
+        // 길게 누르기(450ms) -> 휴무·교육 지정 / 한 번 탭 -> 날짜 선택 / 두 번 탭 -> 할 일 목록 탭 이동
+        let pressTimer = null;
+        let longPressTriggered = false;
+        let startX = 0;
+        let startY = 0;
+
+        const clearPressTimer = () => {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        };
+
+        cellBtn.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          longPressTriggered = false;
+          startX = e.clientX;
+          startY = e.clientY;
+          clearPressTimer();
+          pressTimer = setTimeout(() => {
+            longPressTriggered = true;
+            if (navigator.vibrate) {
+              try { navigator.vibrate(25); } catch (_) {}
+            }
+            openDayoffPickerModal(dateKey);
+          }, 450);
+        });
+
+        cellBtn.addEventListener('pointermove', (e) => {
+          if (!pressTimer) return;
+          if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
+            clearPressTimer();
+          }
+        });
+
+        cellBtn.addEventListener('pointerup', clearPressTimer);
+        cellBtn.addEventListener('pointercancel', clearPressTimer);
+        cellBtn.addEventListener('pointerleave', clearPressTimer);
+        cellBtn.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          clearPressTimer();
+          longPressTriggered = true;
+          openDayoffPickerModal(dateKey);
+        });
+
+        cellBtn.addEventListener('click', (e) => {
+          if (longPressTriggered) {
+            e.preventDefault();
+            longPressTriggered = false;
+            return;
+          }
+
+          const now = Date.now();
+          const isDoubleTap = lastCalendarTapDate === dateKey && (now - lastCalendarTapTime) < 380;
+          lastCalendarTapDate = dateKey;
+          lastCalendarTapTime = now;
+
+          selectedDate = dateKey;
+          showOffHoursWork = false;
+
+          if (isDoubleTap) {
+            lastCalendarTapDate = '';
+            lastCalendarTapTime = 0;
+            switchTab('list');
+          } else {
+            renderCalendar();
+          }
+        });
+
+        calendarGrid.appendChild(cellBtn);
+      }
+
+      if (monthlySummaryBadges) {
+        monthlySummaryBadges.innerHTML = '';
+        ['purple', 'rose', 'emerald', 'sky'].forEach((catKey) => {
+          const theme = PASTEL_THEMES[catKey];
+          const uniqueCount = uniqueMonthlySets[catKey].size;
+          const chip = document.createElement('span');
+          chip.className = `inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${theme.badge}`;
+          chip.innerHTML = `<span class="w-2 h-2 rounded-full ${theme.dot}"></span><span>${theme.label} ${uniqueCount}</span>`;
+          monthlySummaryBadges.appendChild(chip);
+        });
+      }
+
+      renderCalendarDetailPanel();
+      requestAnimationFrame(autoFitCalendarBadges);
+    }
+
+    /**
+     * 달력 아래 선택 날짜 일정 요약 렌더링
+     */
+    function renderCalendarDetailPanel() {
+      let detailItems = getItemsForDate(selectedDate);
+      if (calendarImportantOnly) {
+        detailItems = detailItems.filter((item) => item.important);
+      }
+
+      if (calendarSelectedDateLabel) {
+        const dayOff = getDayOffType(selectedDate);
+        const dayStatusMeta = DAY_STATUS_TYPES[dayOff];
+        const suffix = dayStatusMeta ? ` · ${dayStatusMeta.icon} ${dayStatusMeta.label}` : '';
+        calendarSelectedDateLabel.textContent = `${formatKoreanDate(selectedDate)}${suffix}`;
+      }
+      if (calendarSelectedCount) {
+        calendarSelectedCount.textContent = `${detailItems.length}개`;
+      }
+
+      if (!calendarDetailList || !calendarDetailEmpty) return;
+      calendarDetailList.innerHTML = '';
+
+      if (detailItems.length === 0) {
+        calendarDetailEmpty.classList.remove('hidden');
+        return;
+      }
+
+      calendarDetailEmpty.classList.add('hidden');
+      detailItems.forEach((item) => {
+        const theme = PASTEL_THEMES[item.color] || PASTEL_THEMES.purple;
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 bg-white border border-slate-100 rounded-xl px-2.5 py-1.5 text-xs';
+        li.innerHTML = `
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${theme.badge}">${theme.label}</span>
+            ${item.important ? '<span class="shrink-0 text-xs">⭐</span>' : ''}
+            ${item.time ? `<span class="shrink-0 text-[10px] font-semibold text-sky-600">${formatKoreanTime(item.time)}</span>` : ''}
+            <span class="truncate font-medium ${item.completed ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(item.text)}</span>
+          </div>
+          <span class="shrink-0 text-[10px] font-semibold ${item.completed ? 'text-teal-600' : 'text-slate-400'}">${item.completed ? '완료' : '예정'}</span>
+        `;
+        calendarDetailList.appendChild(li);
+      });
+    }
+
+    /**
+     * 전화번호부 연락처 모달 열기/닫기 및 렌더링
+     */
+    function openContactBookModal() {
+      if (!contactBookModal) return;
+      if (contactSearchInput) contactSearchInput.value = '';
+      renderContactBookList('');
+      contactBookModal.classList.remove('hidden');
+      contactBookModal.classList.add('flex');
+    }
+
+    function closeContactBookModal() {
+      if (!contactBookModal) return;
+      contactBookModal.classList.add('hidden');
+      contactBookModal.classList.remove('flex');
+    }
+
+    function renderContactBookList(query = '') {
+      if (!contactBookList) return;
+      const q = query.trim().toLowerCase();
+      const filtered = savedContacts.filter(
+        (c) => c.name.toLowerCase().includes(q) || (c.phone && c.phone.toLowerCase().includes(q))
+      );
+
+      contactBookList.innerHTML = '';
+      if (filtered.length === 0) {
+        const emptyLi = document.createElement('li');
+        emptyLi.className = 'text-xs text-slate-400 text-center py-4';
+        emptyLi.textContent = '일치하는 연락처가 없어요. 아래에서 새 연락처를 추가해보세요.';
+        contactBookList.appendChild(emptyLi);
+        return;
+      }
+
+      filtered.forEach((contact) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 bg-slate-50 hover:bg-rose-50/80 border border-slate-100 rounded-xl px-3 py-2 transition-colors';
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'flex-1 text-left flex items-center justify-between gap-2 cursor-pointer';
+        selectBtn.innerHTML = `
+          <span class="text-xs font-bold text-slate-700">👤 ${escapeHtml(contact.name)}</span>
+          <span class="text-[11px] text-slate-500">${escapeHtml(contact.phone || '번호 없음')}</span>
+        `;
+        selectBtn.addEventListener('click', () => {
+          if (appointmentContactName) appointmentContactName.value = contact.name;
+          if (appointmentContactPhone) appointmentContactPhone.value = contact.phone || '';
+          closeContactBookModal();
+          showToast(`${contact.name}님이 약속 상대로 선택되었습니다.`);
+        });
+
+        li.appendChild(selectBtn);
+        contactBookList.appendChild(li);
+      });
+    }
+
+    async function pickFromDeviceContacts() {
+      if (!('contacts' in navigator && 'select' in navigator.contacts)) {
+        showToast('현재 브라우저에서는 기기 주소록 직접 연동을 지원하지 않아 아래 목록에서 선택해주세요.');
+        return;
+      }
+      try {
+        const picked = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+        if (picked && picked.length > 0) {
+          const name = (picked[0].name && picked[0].name[0]) || '';
+          const phone = (picked[0].tel && picked[0].tel[0]) || '';
+          if (name) {
+            upsertSavedContact(name, phone);
+            if (appointmentContactName) appointmentContactName.value = name;
+            if (appointmentContactPhone) appointmentContactPhone.value = phone;
+            closeContactBookModal();
+            showToast(`안드로이드 주소록에서 ${name}님을 불러왔어요.`);
+          }
+        }
+      } catch (_) {
+        showToast('기기 주소록 가져오기가 취소되었습니다.');
+      }
+    }
+
+    /**
+     * 카카오맵 길찾기 & 알람 사운드 재생
+     */
+    function openKakaoMapDirections(destination, statusEl = null) {
+      const dest = String(destination || '').trim();
+      if (!dest) {
+        showToast('약속 위치를 먼저 입력해주세요.');
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = '현재 위치 확인 중...';
+
+      if ('geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords;
+            if (statusEl) statusEl.textContent = '현재 위치 연동 완료';
+            const url = `https://map.kakao.com/?sName=${encodeURIComponent('현재 위치')}&sX=${longitude}&sY=${latitude}&eName=${encodeURIComponent(dest)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+          },
+          () => {
+            if (statusEl) statusEl.textContent = '목적지 검색 열기';
+            const url = `https://map.kakao.com/link/search/${encodeURIComponent(dest)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+          },
+          { timeout: 4500 }
+        );
+      } else {
+        const url = `https://map.kakao.com/link/search/${encodeURIComponent(dest)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function playAlarmChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.12, ctx.currentTime + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.16);
+          osc.stop(ctx.currentTime + idx * 0.16 + 0.36);
+        });
+      } catch (_) {}
+    }
+
+    /**
+     * 안드로이드 위젯 뷰 및 위젯 가이드 모달 미리보기 렌더링
+     */
+    function renderWidgetView() {
+      const todayKey = getTodayKey();
+      const todayItems = getItemsForDate(todayKey);
+      const hideWork = shouldHideWorkTasksOnDate(todayKey);
+      const visibleItems = hideWork
+        ? todayItems.filter((item) => item.color !== 'purple')
+        : todayItems;
+
+      const total = visibleItems.length;
+      const done = visibleItems.filter((item) => item.completed).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      if (widgetDateTitle) widgetDateTitle.textContent = formatKoreanDate(todayKey);
+      if (widgetProgressBadge) widgetProgressBadge.textContent = `${done} / ${total} 완료`;
+      if (widgetProgressBar) widgetProgressBar.style.width = `${pct}%`;
+
+      if (widgetTodoList && widgetEmptyText) {
+        widgetTodoList.innerHTML = '';
+        if (visibleItems.length === 0) {
+          widgetEmptyText.classList.remove('hidden');
+        } else {
+          widgetEmptyText.classList.add('hidden');
+          visibleItems.forEach((item) => {
+            const theme = PASTEL_THEMES[item.color] || PASTEL_THEMES.purple;
+            const li = document.createElement('li');
+            li.className = 'flex items-center gap-2 bg-white/90 border border-slate-100 rounded-xl px-2.5 py-2';
+
+            const chk = document.createElement('button');
+            chk.type = 'button';
+            chk.ariaLabel = item.completed ? '완료 취소' : '완료 표시';
+            chk.className = `w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 cursor-pointer ${
+              item.completed ? `${theme.checkBg} text-white` : `bg-white ${theme.checkBorder}`
+            }`;
+            chk.innerHTML = item.completed
+              ? `<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>`
+              : '';
+            chk.addEventListener('click', () => toggleTodoCompleted(item.id, todayKey));
+
+            const badge = document.createElement('span');
+            badge.className = `shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${theme.badge}`;
+            badge.textContent = theme.label;
+
+            const txt = document.createElement('span');
+            txt.className = `flex-1 min-w-0 truncate text-xs font-medium ${
+              item.completed ? 'line-through text-slate-400' : 'text-slate-700'
+            }`;
+            txt.textContent = `${item.important ? '⭐ ' : ''}${item.text}`;
+
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'shrink-0 text-[10px] font-semibold text-sky-600';
+            timeSpan.textContent = item.time ? formatKoreanTime(item.time) : '';
+
+            li.appendChild(chk);
+            li.appendChild(badge);
+            li.appendChild(txt);
+            if (item.time) li.appendChild(timeSpan);
+            widgetTodoList.appendChild(li);
+          });
+        }
+      }
+
+      // 가이드 모달 내부 미리보기 동기화
+      if (previewWidgetDate) previewWidgetDate.textContent = formatKoreanDate(todayKey);
+      if (previewWidgetCount) previewWidgetCount.textContent = `${done} / ${total} 완료`;
+      if (previewWidgetProgressBar) previewWidgetProgressBar.style.width = `${pct}%`;
+      if (previewWidgetItems) {
+        previewWidgetItems.innerHTML = '';
+        const topItems = visibleItems.slice(0, 3);
+        if (topItems.length === 0) {
+          const emptyLi = document.createElement('li');
+          emptyLi.className = 'text-[11px] text-slate-400 text-center py-2';
+          emptyLi.textContent = '오늘 남은 일정이 모두 완료되었어요! 🩵';
+          previewWidgetItems.appendChild(emptyLi);
+        } else {
+          topItems.forEach((item) => {
+            const theme = PASTEL_THEMES[item.color] || PASTEL_THEMES.purple;
+            const li = document.createElement('li');
+            li.className = 'flex items-center gap-1.5 bg-white/90 border border-slate-100 rounded-xl px-2.5 py-1.5';
+            li.innerHTML = `
+              <span class="w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                item.completed ? `${theme.checkBg} text-white` : `bg-white ${theme.checkBorder}`
+              }">${item.completed ? '<svg class="w-2 h-2" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>' : ''}</span>
+              <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded-full ${theme.badge}">${theme.label}</span>
+              <span class="flex-1 min-w-0 truncate text-[11px] font-medium ${item.completed ? 'line-through text-slate-400' : 'text-slate-700'}">${item.important ? '⭐ ' : ''}${escapeHtml(item.text)}</span>
+              ${item.time ? `<span class="shrink-0 text-[9px] font-semibold text-sky-600">${formatKoreanTime(item.time)}</span>` : ''}
+            `;
+            previewWidgetItems.appendChild(li);
+          });
+        }
+      }
+    }
+
+    /**
+     * 안드로이드 클립보드 안전한 텍스트 복사 (iFrame 및 모바일 호환)
+     */
+    function copyTextSafely(text, successMsg) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        textarea.setSelectionRange(0, textarea.value.length);
+        const copied = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (copied) {
+          showToast(successMsg);
+          return;
+        }
+      } catch (_) {}
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg))
+          .catch(() => showToast('복사에 실패했습니다. 텍스트를 길게 눌러 복사해주세요.'));
+      } else {
+        showToast('텍스트를 길게 눌러 직접 복사해주세요.');
+      }
+    }
+
+    /**
+     * Android 홈 화면 위젯(KWGT / HTTP Shortcuts)용 설정 데이터 & 디자인 스펙 생성
+     */
+    function generateAndroidWidgetConfig() {
+      const todayKey = getTodayKey();
+      const todayItems = getItemsForDate(todayKey);
+      const hideWork = shouldHideWorkTasksOnDate(todayKey);
+      const visibleItems = hideWork
+        ? todayItems.filter((item) => item.color !== 'purple')
+        : todayItems;
+
+      const total = visibleItems.length;
+      const done = visibleItems.filter((item) => item.completed).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      const androidThemeHex = {
+        purple: { badgeBg: '#e2e8f0', badgeText: '#334155', dotHex: '#64748b' },
+        rose: { badgeBg: '#ffe4e6', badgeText: '#be123c', dotHex: '#fda4af' },
+        emerald: { badgeBg: '#ccfbf1', badgeText: '#0f766e', dotHex: '#2dd4bf' },
+        sky: { badgeBg: '#e0f2fe', badgeText: '#0369a1', dotHex: '#38bdf8' },
+      };
+
+      const rawBaseUrl = window.location.href.split('?')[0].split('#')[0];
+      const isWebUrl = /^https?:\/\//i.test(rawBaseUrl);
+
+      const widgetPayload = {
+        platform: 'Android',
+        widgetTitle: '🤖 Android 위젯 뷰',
+        dateLabel: formatKoreanDate(todayKey),
+        progress: `${done} / ${total} 완료`,
+        progressPercent: pct,
+        launchWidgetUrl: isWebUrl ? `${rawBaseUrl}?mode=widget` : '?mode=widget',
+        launchQuickAddUrl: isWebUrl ? `${rawBaseUrl}?mode=widget&widget=add` : '?mode=widget&widget=add',
+        palette: {
+          backgroundGradient: ['#f0f9ff', '#f8fafc', '#e0f2fe'],
+          accentSky: '#38bdf8',
+          buttonSky: '#7dd3fc',
+        },
+        items: visibleItems.slice(0, 7).map((item) => {
+          const theme = PASTEL_THEMES[item.color] || PASTEL_THEMES.purple;
+          const hex = androidThemeHex[item.color] || androidThemeHex.purple;
+          return {
+            category: theme.label,
+            title: `${item.important ? '⭐ ' : ''}${item.text}`,
+            time: item.time ? formatKoreanTime(item.time) : '',
+            completed: Boolean(item.completed),
+            colors: hex,
+          };
+        }),
+      };
+
+      return JSON.stringify(widgetPayload, null, 2);
+    }
+
+    function openWidgetGuideModal() {
+      renderWidgetView();
+      if (androidWidgetCodeBox) {
+        androidWidgetCodeBox.value = generateAndroidWidgetConfig();
+      }
+      if (widgetGuideModal) {
+        widgetGuideModal.classList.remove('hidden');
+        widgetGuideModal.classList.add('flex');
+      }
+    }
+
+    function closeWidgetGuideModal() {
+      if (widgetGuideModal) {
+        widgetGuideModal.classList.add('hidden');
+        widgetGuideModal.classList.remove('flex');
+      }
+    }
+
+    /**
+     * URL 파라미터(?mode=widget, ?widget=calendar, ?widget=add) 진입 처리
+     */
+    function handleUrlLaunchParams() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const mode = params.get('mode');
+        const widgetAction = params.get('widget');
+
+        if (mode === 'widget' || widgetAction === 'today') {
+          switchTab('widget');
+          if (widgetAction === 'add' && widgetQuickInput) {
+            setTimeout(() => widgetQuickInput.focus(), 120);
+          }
+        } else if (widgetAction === 'calendar') {
+          switchTab('calendar');
+        } else if (widgetAction === 'add') {
+          switchTab('list');
+          if (todoInput) {
+            setTimeout(() => todoInput.focus(), 120);
+          }
+        }
+      } catch (_) {}
+    }
+
+    function openAppointmentAlarmModal(appointment, isManualPreview = false) {
+      if (!appointmentAlarmModal || !appointment) return;
+      activeAlarmAppointment = appointment;
+
+      if (alarmCountdownBadge) {
+        alarmCountdownBadge.textContent = isManualPreview ? '약속 30분 전 알람 미리보기' : '⏰ 약속 30분 전 알람';
+      }
+      if (alarmModalTitle) {
+        alarmModalTitle.textContent = appointment.text;
+      }
+      if (alarmTimeSummary) {
+        const timeStr = appointment.time ? formatKoreanTime(appointment.time) : '시간 미지정';
+        alarmTimeSummary.textContent = `${formatKoreanDate(appointment.date)} · ${timeStr}`;
+      }
+
+      const partnerName = appointment.contactName || '상대방';
+      if (alarmKakaoQuestion) {
+        alarmKakaoQuestion.textContent = `💬 ${partnerName}님에게 카톡을 보낼까요?`;
+      }
+      if (alarmContactChip) {
+        alarmContactChip.textContent = appointment.contactName
+          ? `${appointment.contactName}${appointment.contactPhone ? ` · ${appointment.contactPhone}` : ''}`
+          : '연락처 미지정';
+      }
+      if (alarmKakaoMessage) {
+        const timePhrase = appointment.time ? `${formatKoreanTime(appointment.time)} ` : '';
+        const placePhrase = appointment.location ? `${appointment.location}에서 ` : '';
+        alarmKakaoMessage.value = `${partnerName}님, 오늘 ${timePhrase}${placePhrase}약속 30분 전이에요! 곧 출발할게요 😊`;
+      }
+      if (alarmLocationLabel) {
+        alarmLocationLabel.textContent = `목적지: ${appointment.location || '미지정'}`;
+      }
+      if (alarmGpsStatus) {
+        alarmGpsStatus.textContent = 'GPS 준비됨';
+      }
+
+      playAlarmChime();
+      appointmentAlarmModal.classList.remove('hidden');
+      appointmentAlarmModal.classList.add('flex');
+    }
+
+    function closeAppointmentAlarmModal() {
+      if (!appointmentAlarmModal) return;
+      appointmentAlarmModal.classList.add('hidden');
+      appointmentAlarmModal.classList.remove('flex');
+      activeAlarmAppointment = null;
+    }
+
+    function checkAppointmentAlarms() {
+      const todayKey = getTodayKey();
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+
+      const todayAppointments = todos.filter(
+        (t) => t.isAppointment && !t.completed && t.date === todayKey && Boolean(t.time)
+      );
+
+      todayAppointments.forEach((appt) => {
+        const apptMin = timeToMinutes(appt.time);
+        if (apptMin === null) return;
+        const diff = apptMin - nowMin;
+        const alarmKey = `${todayKey}_${appt.id}`;
+
+        if (diff > 0 && diff <= 30 && !triggeredAlarmKeys.has(alarmKey)) {
+          triggeredAlarmKeys.add(alarmKey);
+          openAppointmentAlarmModal(appt, false);
+          if ('Notification' in window && Notification.permission === 'granted') {
+            try {
+              new Notification(`⏰ 약속 ${diff}분 전: ${appt.text}`, {
+                body: `${appt.contactName ? `${appt.contactName}님에게 카톡을 보낼까요? ` : ''}${appt.location ? `목적지: ${appt.location}` : ''}`,
+              });
+            } catch (_) {}
+          }
+        }
+      });
+    }
+
+    /**
+     * JSON 백업 내보내기 / 불러오기
+     */
+    function exportBackupToJson() {
+      const payload = {
+        version: 3,
+        platform: 'Android',
+        exportedAt: new Date().toISOString(),
+        todos,
+        workHours,
+        dayOffMap,
+        contacts: savedContacts,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `나의일정_안드로이드_백업_${getTodayKey()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('일정 백업 파일이 저장되었습니다.');
+    }
+
+    function handleBackupFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target.result || ''));
+          const rawList = Array.isArray(parsed) ? parsed : Array.isArray(parsed.todos) ? parsed.todos : null;
+          if (!rawList) {
+            showToast('올바른 일정 백업 파일이 아닙니다.');
+            return;
+          }
+          pendingRestoreItems = {
+            todos: rawList.map((item, idx) => normalizeTodoItem(item, idx)).filter((t) => t.text.length > 0),
+            workHours: parsed.workHours || null,
+            dayOffMap: parsed.dayOffMap || null,
+            contacts: Array.isArray(parsed.contacts) ? parsed.contacts : null,
+          };
+
+          if (restoreModalDesc) {
+            restoreModalDesc.textContent = `백업 파일에서 ${pendingRestoreItems.todos.length}개의 일정을 찾았어요. 어떻게 적용할까요?`;
+          }
+          if (restoreModal) {
+            restoreModal.classList.remove('hidden');
+            restoreModal.classList.add('flex');
+          }
+        } catch (_) {
+          showToast('백업 파일을 읽는 중 오류가 발생했습니다.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function closeRestoreModal() {
+      pendingRestoreItems = null;
+      if (restoreModal) {
+        restoreModal.classList.add('hidden');
+        restoreModal.classList.remove('flex');
+      }
+    }
+
+    /**
+     * 이벤트 리스너 바인딩 및 초기화
+     */
+    function bindEvents() {
+      if (tabListBtn) {
+        tabListBtn.addEventListener('click', () => {
+          switchTab('list');
+        });
+      }
+      if (tabCalendarBtn) tabCalendarBtn.addEventListener('click', () => switchTab('calendar'));
+
+      if (openWidgetGuideBtn) openWidgetGuideBtn.addEventListener('click', openWidgetGuideModal);
+      if (closeWidgetGuideBtn) closeWidgetGuideBtn.addEventListener('click', closeWidgetGuideModal);
+      if (confirmWidgetGuideBtn) confirmWidgetGuideBtn.addEventListener('click', closeWidgetGuideModal);
+      if (widgetGuideModal) {
+        widgetGuideModal.addEventListener('click', (e) => {
+          if (e.target === widgetGuideModal) closeWidgetGuideModal();
+        });
+      }
+      if (switchToWidgetViewBtn) {
+        switchToWidgetViewBtn.addEventListener('click', () => {
+          closeWidgetGuideModal();
+          switchTab('widget');
+        });
+      }
+      if (exitWidgetModeBtn) {
+        exitWidgetModeBtn.addEventListener('click', () => switchTab('list'));
+      }
+      if (widgetQuickForm) {
+        widgetQuickForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = widgetQuickInput ? widgetQuickInput.value : '';
+          const added = addTodoItem({
+            text: val,
+            color: 'purple',
+            date: getTodayKey(),
+            time: '',
+            important: false,
+          });
+          if (added) {
+            if (widgetQuickInput) widgetQuickInput.value = '';
+            renderWidgetView();
+          }
+        });
+      }
+      if (copyWidgetUrlBtn) {
+        copyWidgetUrlBtn.addEventListener('click', () => {
+          const baseUrl = window.location.href.split('?')[0].split('#')[0];
+          copyTextSafely(`${baseUrl}?mode=widget`, '🔗 안드로이드 위젯 전용 주소가 복사되었습니다!');
+        });
+      }
+      if (copyQuickaddUrlBtn) {
+        copyQuickaddUrlBtn.addEventListener('click', () => {
+          const baseUrl = window.location.href.split('?')[0].split('#')[0];
+          copyTextSafely(`${baseUrl}?mode=widget&widget=add`, '🔗 위젯뷰 빠른 할 일 추가 주소가 복사되었습니다!');
+        });
+      }
+      if (copyAndroidWidgetCodeBtn) {
+        copyAndroidWidgetCodeBtn.addEventListener('click', () => {
+          const code = generateAndroidWidgetConfig();
+          if (androidWidgetCodeBox) androidWidgetCodeBox.value = code;
+          copyTextSafely(code, '📋 Android 위젯 설정 코드가 복사되었습니다!');
+        });
+      }
+
+      if (prevDayBtn) {
+        prevDayBtn.addEventListener('click', () => {
+          selectedDate = addDaysToDateKey(selectedDate, -1);
+          showOffHoursWork = false;
+          renderCurrentDate();
+          renderTodos();
+        });
+      }
+      if (nextDayBtn) {
+        nextDayBtn.addEventListener('click', () => {
+          selectedDate = addDaysToDateKey(selectedDate, 1);
+          showOffHoursWork = false;
+          renderCurrentDate();
+          renderTodos();
+        });
+      }
+      if (jumpTodayListBtn) {
+        jumpTodayListBtn.addEventListener('click', () => {
+          selectedDate = getTodayKey();
+          showOffHoursWork = false;
+          renderCurrentDate();
+          renderTodos();
+        });
+      }
+
+      if (todoForm) {
+        todoForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const text = todoInput ? todoInput.value : '';
+          const time = todoTimeInput ? todoTimeInput.value : '';
+
+          const added = addTodoItem({
+            text,
+            color: selectedColor,
+            date: selectedDate,
+            time,
+            important: isNewTodoImportant,
+            routineCycle: selectedRoutineCycle,
+            routineDays: selectedRoutineDays,
+            isAppointment: selectedColor === 'rose' && isAppointmentMode,
+            contactName: appointmentContactName ? appointmentContactName.value : '',
+            contactPhone: appointmentContactPhone ? appointmentContactPhone.value : '',
+            location: appointmentLocationInput ? appointmentLocationInput.value : '',
+          });
+
+          if (added) {
+            if (todoInput) todoInput.value = '';
+            if (todoTimeInput) {
+              todoTimeInput.value = '';
+              syncTimeClearButton();
+            }
+            setNewTodoImportant(false);
+            selectedRoutineCycle = 'weekly';
+            selectedRoutineDays = selectedColor === 'sky' ? [...ALL_ROUTINE_DAYS] : [];
+            syncRoutineCycleButtons();
+            syncRoutineDayButtons();
+            if (appointmentContactName) appointmentContactName.value = '';
+            if (appointmentContactPhone) appointmentContactPhone.value = '';
+            if (appointmentLocationInput) appointmentLocationInput.value = '';
+            if (frequentPreviewPanel) {
+              frequentPreviewPanel.classList.add('hidden');
+              frequentPreviewPanel.classList.remove('flex');
+            }
+          }
+        });
+      }
+
+      if (todoInput) {
+        todoInput.addEventListener('focus', renderFrequentPreview);
+        todoInput.addEventListener('input', renderFrequentPreview);
+      }
+      if (closeFrequentPreviewBtn) {
+        closeFrequentPreviewBtn.addEventListener('click', () => {
+          if (frequentPreviewPanel) {
+            frequentPreviewPanel.classList.add('hidden');
+            frequentPreviewPanel.classList.remove('flex');
+          }
+        });
+      }
+
+      if (todoImportantBtn) {
+        todoImportantBtn.addEventListener('click', () => setNewTodoImportant(!isNewTodoImportant));
+      }
+
+      colorButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setSelectedCategoryColor(btn.dataset.color));
+      });
+
+      if (todoTimeInput) {
+        todoTimeInput.addEventListener('change', syncTimeClearButton);
+        todoTimeInput.addEventListener('input', syncTimeClearButton);
+      }
+      if (clearTimeInputBtn) {
+        clearTimeInputBtn.addEventListener('click', () => {
+          if (todoTimeInput) todoTimeInput.value = '';
+          syncTimeClearButton();
+        });
+      }
+
+      routineCycleButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedRoutineCycle = btn.dataset.cycle || 'weekly';
+          if (selectedColor !== 'sky' && selectedRoutineDays.length === 0) {
+            const weekday = parseDateKey(selectedDate).getDay();
+            selectedRoutineDays = [weekday];
+          }
+          syncRoutineCycleButtons();
+          syncRoutineDayButtons();
+        });
+      });
+
+      routineDayButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const dayNum = Number(btn.dataset.day);
+          if (selectedRoutineDays.includes(dayNum)) {
+            if (selectedColor === 'sky') {
+              if (selectedRoutineDays.length > 1) {
+                selectedRoutineDays = selectedRoutineDays.filter((d) => d !== dayNum);
+              } else {
+                showToast('루틴은 최소 1개 이상의 요일을 선택해주세요.');
+              }
+            } else {
+              selectedRoutineDays = selectedRoutineDays.filter((d) => d !== dayNum);
+            }
+          } else {
+            selectedRoutineDays = [...selectedRoutineDays, dayNum];
+          }
+          syncRoutineCycleButtons();
+          syncRoutineDayButtons();
+        });
+      });
+
+      if (personalTypeGeneralBtn) {
+        personalTypeGeneralBtn.addEventListener('click', () => setPersonalAppointmentMode(false));
+      }
+      if (personalTypeAppointmentBtn) {
+        personalTypeAppointmentBtn.addEventListener('click', () => setPersonalAppointmentMode(true));
+      }
+      if (openContactPickerBtn) {
+        openContactPickerBtn.addEventListener('click', openContactBookModal);
+      }
+      if (previewKakaomapBtn) {
+        previewKakaomapBtn.addEventListener('click', () => {
+          openKakaoMapDirections(appointmentLocationInput ? appointmentLocationInput.value : '');
+        });
+      }
+      if (requestNotifBtn) {
+        requestNotifBtn.addEventListener('click', async () => {
+          if (!('Notification' in window)) {
+            showToast('이 브라우저에서는 푸시 알림을 지원하지 않아요. 앱 화면 내 알람으로 안내해드릴게요!');
+            return;
+          }
+          const perm = await Notification.requestPermission();
+          if (perm === 'granted') {
+            showToast('🔔 약속 30분 전 알림이 활성화되었습니다!');
+          } else {
+            showToast('알림 권한이 허용되지 않았어요. 앱이 열려 있을 때 화면 알람이 울립니다.');
+          }
+        });
+      }
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.dataset.filter || 'all';
+          filterButtons.forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-sky-600 shadow-xs transition-all cursor-pointer'
+              : 'filter-btn px-3 py-1.5 text-xs font-medium rounded-lg text-slate-500 hover:text-slate-700 transition-all cursor-pointer';
+          });
+          renderTodos();
+        });
+      });
+
+      categoryFilterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.dataset.category || 'all';
+          currentCategoryFilter = cat;
+
+          if (cat === 'purple' && shouldHideWorkTasksOnDate(selectedDate) && !showOffHoursWork) {
+            showOffHoursWork = true;
+            showToast('워라벨도 챙기는거 잊지말기! 🌿');
+          }
+
+          categoryFilterButtons.forEach((b) => {
+            const active = b === btn;
+            if (b.dataset.category === 'all') {
+              b.className = active
+                ? 'cat-filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-700 text-white transition-all cursor-pointer'
+                : 'cat-filter-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all cursor-pointer';
+            } else {
+              const t = PASTEL_THEMES[b.dataset.category];
+              b.className = `cat-filter-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] transition-all cursor-pointer ${
+                active ? t.selectedBtn : t.unselectedBtn
+              }`;
+            }
+          });
+          renderTodos();
+        });
+      });
+
+      if (listImportantOnlyBtn) {
+        listImportantOnlyBtn.addEventListener('click', () => {
+          listImportantOnly = !listImportantOnly;
+          listImportantOnlyBtn.setAttribute('aria-pressed', String(listImportantOnly));
+          listImportantOnlyBtn.className = listImportantOnly
+            ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-200 text-amber-950 border border-amber-300 shadow-2xs transition-all cursor-pointer'
+            : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-50/90 text-amber-700 border border-amber-200/80 hover:bg-amber-100 transition-all cursor-pointer';
+          renderTodos();
+        });
+      }
+
+      if (showOffHoursWorkBtn) {
+        showOffHoursWorkBtn.addEventListener('click', () => {
+          showOffHoursWork = true;
+          showToast('워라벨도 챙기는거 잊지말기! 🌿');
+          renderTodos();
+        });
+      }
+      if (hideOffHoursWorkBtn) {
+        hideOffHoursWorkBtn.addEventListener('click', () => {
+          showOffHoursWork = false;
+          renderTodos();
+        });
+      }
+
+      if (clearCompletedBtn) {
+        clearCompletedBtn.addEventListener('click', () => {
+          todos = todos.filter((item) => item.isRoutine || item.isRecurring || item.date !== selectedDate || !item.completed);
+          saveTodos();
+          renderTodos();
+          renderCalendar();
+          showToast('완료된 할 일을 모두 정리했습니다.');
+        });
+      }
+
+      if (prevMonthBtn) {
+        prevMonthBtn.addEventListener('click', () => {
+          calendarMonth -= 1;
+          if (calendarMonth < 0) {
+            calendarMonth = 11;
+            calendarYear -= 1;
+          }
+          renderCalendar();
+        });
+      }
+      if (nextMonthBtn) {
+        nextMonthBtn.addEventListener('click', () => {
+          calendarMonth += 1;
+          if (calendarMonth > 11) {
+            calendarMonth = 0;
+            calendarYear += 1;
+          }
+          renderCalendar();
+        });
+      }
+      if (todayMonthBtn) {
+        todayMonthBtn.addEventListener('click', () => {
+          const now = new Date();
+          calendarYear = now.getFullYear();
+          calendarMonth = now.getMonth();
+          selectedDate = getTodayKey();
+          renderCalendar();
+        });
+      }
+      if (calendarImportantOnlyBtn) {
+        calendarImportantOnlyBtn.addEventListener('click', () => {
+          calendarImportantOnly = !calendarImportantOnly;
+          renderCalendar();
+        });
+      }
+
+      if (workStartInput) {
+        workStartInput.addEventListener('change', () => {
+          if (normalizeTimeValue(workStartInput.value)) {
+            workHours.start = normalizeTimeValue(workStartInput.value);
+            saveWorkHours();
+            updateWorkWindowBadge();
+            renderTodos();
+          }
+        });
+      }
+      if (workEndInput) {
+        workEndInput.addEventListener('change', () => {
+          if (normalizeTimeValue(workEndInput.value)) {
+            workHours.end = normalizeTimeValue(workEndInput.value);
+            saveWorkHours();
+            updateWorkWindowBadge();
+            renderTodos();
+          }
+        });
+      }
+
+      dayoffModalButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.modalDayoff;
+          if (!type) return;
+          toggleDayOffForDate(dayoffTargetDate, type);
+          closeDayoffPickerModal();
+        });
+      });
+      if (clearDayoffModalBtn) {
+        clearDayoffModalBtn.addEventListener('click', () => {
+          const existing = getDayOffType(dayoffTargetDate);
+          if (existing) {
+            toggleDayOffForDate(dayoffTargetDate, existing);
+          }
+          closeDayoffPickerModal();
+        });
+      }
+      if (closeDayoffModalBtn) {
+        closeDayoffModalBtn.addEventListener('click', closeDayoffPickerModal);
+      }
+      if (cancelDayoffModalBtn) {
+        cancelDayoffModalBtn.addEventListener('click', closeDayoffPickerModal);
+      }
+      if (dayoffPickerModal) {
+        dayoffPickerModal.addEventListener('click', (e) => {
+          if (e.target === dayoffPickerModal) {
+            closeDayoffPickerModal();
+          }
+        });
+      }
+
+      if (closeContactBookBtn) closeContactBookBtn.addEventListener('click', closeContactBookModal);
+      if (nativeDeviceContactsBtn) nativeDeviceContactsBtn.addEventListener('click', pickFromDeviceContacts);
+      if (contactSearchInput) {
+        contactSearchInput.addEventListener('input', () => renderContactBookList(contactSearchInput.value));
+      }
+      if (addContactForm) {
+        addContactForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = newContactNameInput ? newContactNameInput.value.trim() : '';
+          const phone = newContactPhoneInput ? newContactPhoneInput.value.trim() : '';
+          if (!name) return;
+          upsertSavedContact(name, phone);
+          if (appointmentContactName) appointmentContactName.value = name;
+          if (appointmentContactPhone) appointmentContactPhone.value = phone;
+          if (newContactNameInput) newContactNameInput.value = '';
+          if (newContactPhoneInput) newContactPhoneInput.value = '';
+          closeContactBookModal();
+          showToast(`${name}님이 연락처에 등록되고 선택되었습니다.`);
+        });
+      }
+
+      if (closeAlarmModalBtn) closeAlarmModalBtn.addEventListener('click', closeAppointmentAlarmModal);
+      if (alarmSendKakaoBtn) {
+        alarmSendKakaoBtn.addEventListener('click', () => {
+          const msg = alarmKakaoMessage ? alarmKakaoMessage.value : '';
+          if (msg) {
+            copyTextSafely(msg, '💬 카톡 메시지가 복사되었습니다! 카카오톡을 실행합니다.');
+          }
+          window.location.href = 'intent://launch#Intent;scheme=kakaotalk;package=com.kakao.talk;end';
+        });
+      }
+      if (alarmOpenKakaomapBtn) {
+        alarmOpenKakaomapBtn.addEventListener('click', () => {
+          const dest = activeAlarmAppointment ? activeAlarmAppointment.location : '';
+          openKakaoMapDirections(dest, alarmGpsStatus);
+        });
+      }
+
+      if (exportBackupBtn) exportBackupBtn.addEventListener('click', exportBackupToJson);
+      if (importBackupBtn && importFileInput) {
+        importBackupBtn.addEventListener('click', () => importFileInput.click());
+        importFileInput.addEventListener('change', handleBackupFileSelect);
+      }
+      if (restoreMergeBtn) {
+        restoreMergeBtn.addEventListener('click', () => {
+          if (!pendingRestoreItems) return;
+          const existingIds = new Set(todos.map((t) => t.id));
+          const merged = [...todos];
+          pendingRestoreItems.todos.forEach((item) => {
+            if (!existingIds.has(item.id)) {
+              merged.push(item);
+            }
+          });
+          todos = merged;
+          if (pendingRestoreItems.dayOffMap) {
+            dayOffMap = { ...dayOffMap, ...pendingRestoreItems.dayOffMap };
+            saveDayOffs();
+          }
+          saveTodos();
+          closeRestoreModal();
+          renderCurrentDate();
+          renderTodos();
+          renderCalendar();
+          showToast('기존 일정에 백업 항목을 합쳤습니다.');
+        });
+      }
+      if (restoreReplaceBtn) {
+        restoreReplaceBtn.addEventListener('click', () => {
+          if (!pendingRestoreItems) return;
+          todos = pendingRestoreItems.todos;
+          if (pendingRestoreItems.workHours) {
+            workHours = pendingRestoreItems.workHours;
+            saveWorkHours();
+            loadWorkHours();
+          }
+          if (pendingRestoreItems.dayOffMap) {
+            dayOffMap = pendingRestoreItems.dayOffMap;
+            saveDayOffs();
+          }
+          if (pendingRestoreItems.contacts) {
+            savedContacts = pendingRestoreItems.contacts;
+            saveContacts();
+          }
+          saveTodos();
+          closeRestoreModal();
+          renderCurrentDate();
+          renderTodos();
+          renderCalendar();
+          showToast('백업 파일 내용으로 복원되었습니다.');
+        });
+      }
+      if (restoreCancelBtn) restoreCancelBtn.addEventListener('click', closeRestoreModal);
+
+      if (toastUndoBtn) {
+        toastUndoBtn.addEventListener('click', () => {
+          if (!lastDeletedItem) return;
+          todos.splice(lastDeletedItem.index, 0, lastDeletedItem.item);
+          lastDeletedItem = null;
+          saveTodos();
+          renderTodos();
+          renderCalendar();
+          showToast('삭제된 할 일을 되살렸습니다.');
+        });
+      }
+
+      window.addEventListener('resize', autoFitCalendarBadges);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(autoFitCalendarBadges).catch(() => {});
+      }
+
+      // 월별 달력에서 달력을 위로 올리면(위로 스와이프) 클릭한 날짜의 일정 영역이 부드럽게 보이도록 스크롤
+      if (calendarGrid && calendarSelectedSchedule) {
+        let swipeStartY = 0;
+        let swipeStartX = 0;
+
+        calendarGrid.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) {
+            swipeStartY = e.touches[0].clientY;
+            swipeStartX = e.touches[0].clientX;
+          }
+        }, { passive: true });
+
+        calendarGrid.addEventListener('touchend', (e) => {
+          if (!e.changedTouches || e.changedTouches.length === 0) return;
+          const deltaY = swipeStartY - e.changedTouches[0].clientY;
+          const deltaX = Math.abs(swipeStartX - e.changedTouches[0].clientX);
+          if (deltaY > 28 && deltaY > deltaX) {
+            renderCalendarDetailPanel();
+            calendarSelectedSchedule.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }, { passive: true });
+      }
+    }
+
+    // 앱 초기 구동
+    function initApp() {
+      loadTodos();
+      loadSavedContacts();
+      loadWorkHours();
+      loadDayOffs();
+      setSelectedCategoryColor('purple');
+      setNewTodoImportant(false);
+      syncRoutineCycleButtons();
+      syncRoutineDayButtons();
+      bindEvents();
+      renderCurrentDate();
+      renderTodos();
+      renderCalendar();
+      renderWidgetView();
+      handleUrlLaunchParams();
+      checkAppointmentAlarms();
+      setInterval(checkAppointmentAlarms, 15000);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
